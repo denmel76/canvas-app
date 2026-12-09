@@ -1,769 +1,270 @@
-import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
-import { Stage, Layer, Rect, Text, Image as KonvaImage, Transformer, Line, Ellipse, RegularPolygon } from 'react-konva';
-import Konva from 'konva';
+import { useState, useRef, useEffect } from 'react';
+import html2canvas from 'html2canvas';
 import { createClient } from '@supabase/supabase-js';
-import * as imgly from '@imgly/background-removal';
-const removeBackground = imgly.removeBackground || imgly.default;
+import { translations, languages } from './translations';
+import { analyzeClaim } from './utils/structuralMicroscope';
+const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
+const API_KEY = import.meta.env.VITE_OPENROUTER_KEY;
+const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
-const SUPABASE_URL = 'https://iqvujenjffevijvtdvd.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_Cbcd0LznpbNCIA6JwOskig_4SkcqVhL';
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const DRAFT_KEY = 'canvas-app-draft';
-const THEME_KEY = 'canvas-app-theme';
-
-const THEMES = {
-  studio: { name: 'Studio Light', dot: ['#e6007e', '#7b61ff'], vars: { '--bg': '#f5f3f7', '--surface': '#ffffff', '--surface2': '#faf8fc', '--line': '#e6e0ec', '--ink': '#16121c', '--mut': '#6d6579', '--accent': '#e6007e', '--accent2': '#7b61ff', '--accent3': '#00c2d1', '--ok': '#12b76a', '--warn': '#f59e0b', '--danger': '#f04438', '--info': '#3b82f6', '--scrim': 'rgba(22,18,28,.45)', '--shadow': '0 18px 44px rgba(22,18,28,.13)', '--canvas': '#e9e6ee', '--onAccent': '#ffffff' } },
-  midnight: { name: 'Midnight Pro', dot: ['#ff4fa3', '#8b7bff'], vars: { '--bg': '#0c0a11', '--surface': '#16131e', '--surface2': '#1e1a29', '--line': '#2d2739', '--ink': '#f3eff8', '--mut': '#9a92ab', '--accent': '#ff4fa3', '--accent2': '#8b7bff', '--accent3': '#22d3ee', '--ok': '#22c55e', '--warn': '#fbbf24', '--danger': '#fb7185', '--info': '#60a5fa', '--scrim': 'rgba(4,3,8,.66)', '--shadow': '0 20px 50px rgba(0,0,0,.55)', '--canvas': '#08070c', '--onAccent': '#12000a' } },
-  editorial: { name: 'Editorial Warm', dot: ['#c2410c', '#0f766e'], vars: { '--bg': '#f4efe6', '--surface': '#fffdf8', '--surface2': '#faf5ec', '--line': '#e4dac9', '--ink': '#1d1913', '--mut': '#7a7062', '--accent': '#c2410c', '--accent2': '#b45309', '--accent3': '#0f766e', '--ok': '#15803d', '--warn': '#d97706', '--danger': '#b91c1c', '--info': '#0369a1', '--scrim': 'rgba(29,25,19,.45)', '--shadow': '0 18px 42px rgba(80,60,30,.16)', '--canvas': '#e8e0d2', '--onAccent': '#fff8f2' } },
-  carbon: { name: 'Carbon Neon', dot: ['#00e5a0', '#3b82f6'], vars: { '--bg': '#07080b', '--surface': '#111319', '--surface2': '#171a22', '--line': '#242936', '--ink': '#e9edf5', '--mut': '#8b93a7', '--accent': '#00e5a0', '--accent2': '#3b82f6', '--accent3': '#f59e0b', '--ok': '#00e5a0', '--warn': '#f59e0b', '--danger': '#ff5d5d', '--info': '#3b82f6', '--scrim': 'rgba(3,4,7,.7)', '--shadow': '0 20px 50px rgba(0,0,0,.6)', '--canvas': '#040507', '--onAccent': '#04120c' } }
+const AUTH_STR = {
+  en:{register:'Register',login:'Login',email:'Email',password:'Password',createAccount:'Create account',signIn:'Sign in',noAccount:'No account?',hasAccount:'Already have an account?',invalidEmail:'Invalid email',passwordShort:'Min 6 characters',wrongPassword:'Wrong password',profile:'Profile',appearance:'Appearance',data:'Data',about:'About',changeEmail:'Change email',changePassword:'Change password',newPassword:'New password',save:'Save',cancel:'Cancel',clearHistory:'Clear history',resetAll:'Reset all data',logout:'Log out',account:'Account',back:'Back',checkEmail:'Check your email to confirm',passwordReset:'Password reset link sent',updatePassword:'Update password',success:'Success',error:'Error',theme:'Theme',language:'Language'},
+  ru:{register:'Регистрация',login:'Вход',email:'Email',password:'Пароль',createAccount:'Создать аккаунт',signIn:'Войти',noAccount:'Нет аккаунта?',hasAccount:'Уже есть аккаунт?',invalidEmail:'Неверный email',passwordShort:'Минимум 6 символов',wrongPassword:'Неверный пароль',profile:'Профиль',appearance:'Оформление',data:'Данные',about:'О приложении',changeEmail:'Сменить email',changePassword:'Сменить пароль',newPassword:'Новый пароль',save:'Сохранить',cancel:'Отмена',clearHistory:'Очистить историю',resetAll:'Сбросить все данные',logout:'Выйти',account:'Аккаунт',back:'Назад',checkEmail:'Проверьте почту для подтверждения',passwordReset:'Ссылка для сброса отправлена',updatePassword:'Обновить пароль',success:'Успешно',error:'Ошибка',theme:'Тема',language:'Язык'},
+  es:{register:'Registrarse',login:'Iniciar sesión',email:'Correo',password:'Contraseña',createAccount:'Crear cuenta',signIn:'Entrar',noAccount:'¿Sin cuenta?',hasAccount:'¿Ya tienes cuenta?',invalidEmail:'Email inválido',passwordShort:'Mínimo 6 caracteres',wrongPassword:'Contraseña incorrecta',profile:'Perfil',appearance:'Apariencia',data:'Datos',about:'Acerca de',changeEmail:'Cambiar email',changePassword:'Cambiar contraseña',newPassword:'Nueva contraseña',save:'Guardar',cancel:'Cancelar',clearHistory:'Borrar historial',resetAll:'Restablecer todo',logout:'Salir',account:'Cuenta',back:'Volver',checkEmail:'Revisa tu correo para confirmar',passwordReset:'Enlace de restablecimiento enviado',updatePassword:'Actualizar contraseña',success:'Éxito',error:'Error',theme:'Tema',language:'Idioma'},
+  fr:{register:"S'inscrire",login:'Connexion',email:'Email',password:'Mot de passe',createAccount:'Créer un compte',signIn:'Se connecter',noAccount:'Pas de compte?',hasAccount:'Déjà un compte?',invalidEmail:'Email invalide',passwordShort:'Min 6 caractères',wrongPassword:'Mot de passe incorrect',profile:'Profil',appearance:'Apparence',data:'Données',about:'À propos',changeEmail:'Changer email',changePassword:'Changer mot de passe',newPassword:'Nouveau mot de passe',save:'Sauvegarder',cancel:'Annuler',clearHistory:'Effacer historique',resetAll:'Réinitialiser',logout:'Déconnexion',account:'Compte',back:'Retour',checkEmail:'Vérifiez votre email',passwordReset:'Lien envoyé',updatePassword:'Mettre à jour',success:'Succès',error:'Erreur',theme:'Thème',language:'Langue'},
+  de:{register:'Registrieren',login:'Anmelden',email:'E-Mail',password:'Passwort',createAccount:'Konto erstellen',signIn:'Einloggen',noAccount:'Kein Konto?',hasAccount:'Schon ein Konto?',invalidEmail:'Ungültige E-Mail',passwordShort:'Min 6 Zeichen',wrongPassword:'Falsches Passwort',profile:'Profil',appearance:'Aussehen',data:'Daten',about:'Über',changeEmail:'E-Mail ändern',changePassword:'Passwort ändern',newPassword:'Neues Passwort',save:'Speichern',cancel:'Abbrechen',clearHistory:'Verlauf löschen',resetAll:'Alles zurücksetzen',logout:'Abmelden',account:'Konto',back:'Zurück',checkEmail:'E-Mail prüfen',passwordReset:'Link gesendet',updatePassword:'Aktualisieren',success:'Erfolg',error:'Fehler',theme:'Thema',language:'Sprache'}
 };
-const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Manrope:wght@400;500;600;700;800&display=swap');
-*{box-sizing:border-box}
-html,body,#root{height:100%}
-body{margin:0;font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-.app{min-height:100vh;background:var(--bg);color:var(--ink);position:relative;transition:background .35s,color .35s}
-::-webkit-scrollbar{width:11px;height:11px}
-::-webkit-scrollbar-track{background:var(--surface2)}
-::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--accent),var(--accent2));border-radius:99px;border:3px solid var(--surface2)}
-::-webkit-scrollbar-thumb:hover{background:var(--accent)}
-*{scrollbar-width:thin;scrollbar-color:var(--accent) var(--surface2)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
-.aurora{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
-.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.28;animation:drift 22s ease-in-out infinite alternate}
-.grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.045;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>")}
-.nav{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.navin{max-width:1240px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:12px}
-.logo{font-family:Unbounded;font-weight:900;font-size:20px;letter-spacing:-.4px;margin:0;display:flex;align-items:center;gap:9px}
-.logomark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:var(--onAccent);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 40%,transparent)}
-.spacer{flex:1}
-.themes{display:flex;gap:5px;padding:4px;background:var(--surface2);border:1px solid var(--line);border-radius:99px}
-.themedot{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;transition:.2s;position:relative}
-.themedot:hover{transform:scale(1.12)}
-.themedot.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--surface)}
-.home{max-width:1240px;margin:0 auto;padding:24px 20px 130px;position:relative;z-index:2}
-.hero{border-radius:26px;padding:34px 30px;background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 16%,var(--surface)),color-mix(in srgb,var(--accent2) 14%,var(--surface)) 55%,color-mix(in srgb,var(--accent3) 12%,var(--surface)));border:1px solid var(--line);box-shadow:var(--shadow);position:relative;overflow:hidden;animation:pop .5s both}
-.hero h2{font-family:Unbounded;font-weight:900;font-size:clamp(24px,3.6vw,40px);margin:0 0 10px;letter-spacing:-1px;line-height:1.08}
-.hero p{margin:0;color:var(--mut);font-weight:600;max-width:520px;font-size:14px}
-.herobtns{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
-.seg{display:flex;gap:4px;padding:5px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;margin:22px 0 4px;overflow-x:auto}
-.segbtn{border:none;background:transparent;color:var(--mut);font:700 13px Manrope;padding:9px 15px;border-radius:10px;cursor:pointer;white-space:nowrap;display:flex;gap:6px;align-items:center;transition:.18s}
-.segbtn:hover{color:var(--ink)}
-.segbtn.on{background:var(--surface);color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.08)}
-.h2{font-family:Unbounded;font-weight:700;font-size:16px;margin:30px 0 14px;display:flex;align-items:center;gap:9px}
-.h2 small{font:600 12px Manrope;color:var(--mut)}
-.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:12px}
-.tool{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:11px;cursor:pointer;transition:.22s;animation:pop .45s both;text-align:left}
-.tool:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:var(--shadow)}
-.tool:active{transform:translateY(-1px)}
-.tool .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 18%,var(--surface2)),color-mix(in srgb,var(--accent2) 18%,var(--surface2)));color:var(--accent)}
-.tool b{font:700 13px Manrope}
-.tool span{font:600 11px Manrope;color:var(--mut);line-height:1.35}
-.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
-.tpl{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--surface);cursor:pointer;transition:.22s;animation:pop .45s both}
-.tpl:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--accent2)}
-.tpl .prev{height:132px;display:grid;place-items:center;position:relative}
-.tpl .meta{padding:11px 13px;font:700 12.5px Manrope;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.tpl .meta small{color:var(--mut);font-weight:600;font-size:11px}
-.protag{display:inline-flex;gap:4px;align-items:center;color:var(--warn);font:800 10.5px Manrope}
-.bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
-.bgsw{height:62px;border-radius:13px;border:1px solid var(--line);cursor:pointer;transition:.18s}
-.bgsw:hover{transform:scale(1.06);border-color:var(--accent)}
-.btn{background:linear-gradient(100deg,var(--accent),var(--accent2));color:var(--onAccent);border:none;border-radius:12px;padding:11px 18px;font:800 13px Manrope;cursor:pointer;display:inline-flex;gap:7px;align-items:center;justify-content:center;transition:.2s;box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 30%,transparent)}
-.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
-.btn:active{transform:translateY(0)}
-.btn:disabled{opacity:.45;cursor:default;transform:none}
-.btn.sec{background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:none}
-.btn.sec:hover{border-color:var(--accent);color:var(--accent)}
-.btn.full{width:100%}
-.btn.sm{padding:8px 13px;font-size:12px;border-radius:10px}
-.iconbtn{width:36px;height:36px;border-radius:10px;border:1px solid transparent;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--ink);transition:.16s;flex:none}
-.iconbtn:hover{background:var(--surface2);border-color:var(--line);color:var(--accent)}
-.iconbtn:disabled{opacity:.28;cursor:default}
-.iconbtn.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface));border-color:var(--accent)}
-.cta{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:20;border-radius:99px;padding:15px 28px;animation:float 3.4s ease-in-out infinite}
-.ed{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--canvas);z-index:2}
-.edtop{height:54px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 10px;z-index:8}
-.docname{border:1px solid transparent;background:transparent;color:var(--ink);font:700 13px Manrope;padding:6px 9px;border-radius:9px;width:150px}
-.docname:hover{background:var(--surface2)}
-.docname:focus{border-color:var(--accent);background:var(--surface2);outline:none}
-.status{font:600 11.5px Manrope;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap}
-.dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
-.edbody{flex:1;position:relative;overflow:hidden}
-.canvasWrap{position:absolute;inset:0;padding:16px 328px 16px 16px}
-.canvasInner{width:100%;height:100%;display:grid;place-items:center;overflow:auto}
-.rail{position:absolute;top:12px;right:12px;bottom:12px;width:304px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:14px;z-index:7}
-@media(max-width:900px){.canvasWrap{padding:12px 12px 42vh 12px}.rail{left:12px;right:12px;top:auto;bottom:12px;width:auto;max-height:40vh}}
-.railsec{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}
-.railsec:last-child{border:none;margin:0;padding:0}
-.railtitle{font:800 10.5px Manrope;letter-spacing:.9px;text-transform:uppercase;color:var(--mut);margin:0 0 10px;display:flex;align-items:center;gap:6px}
-.row{display:flex;align-items:center;gap:9px;margin:9px 0}
-.lbl{font:700 11.5px Manrope;color:var(--mut);min-width:66px}
-.val{font:700 11px Manrope;color:var(--ink);min-width:38px;text-align:right}
-input[type=range]{-webkit-appearance:none;appearance:none;height:4px;border-radius:99px;background:var(--line);width:100%;cursor:pointer}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid var(--surface);box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
-input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid var(--surface);cursor:pointer}
-input[type=color]{width:32px;height:32px;border:1px solid var(--line);border-radius:9px;padding:2px;background:var(--surface2);cursor:pointer}
-.num{width:100%;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font:700 12px Manrope;background:var(--surface2);color:var(--ink)}
-.num:focus{border-color:var(--accent);outline:none}
-.txt{width:100%;border:1px solid var(--line);border-radius:11px;padding:10px;font:600 13px Manrope;background:var(--surface2);color:var(--ink)}
-.txt:focus{border-color:var(--accent);outline:none}
-.chips{display:flex;flex-wrap:wrap;gap:5px}
-.chip{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:99px;padding:6px 11px;font:700 11.5px Manrope;cursor:pointer;display:inline-flex;gap:5px;align-items:center;transition:.16s}
-.chip:hover{border-color:var(--accent)}
-.chip.on{background:var(--accent);color:var(--onAccent);border-color:var(--accent)}
-.chip small{opacity:.65;font-weight:600}
-.toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:9px 0;font:700 11.5px Manrope;color:var(--mut)}
-.sw{width:38px;height:21px;border-radius:99px;background:var(--line);border:none;cursor:pointer;position:relative;transition:.2s;flex:none}
-.sw::after{content:'';position:absolute;top:2.5px;left:2.5px;width:16px;height:16px;border-radius:50%;background:var(--surface);transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
-.sw.on{background:var(--accent)}
-.sw.on::after{transform:translateX(17px)}
-.edbar{height:70px;background:var(--surface);border-top:1px solid var(--line);display:flex;gap:2px;overflow-x:auto;padding:6px 10px;z-index:8}
-.edtool{min-width:68px;display:flex;flex-direction:column;align-items:center;gap:4px;border:none;background:transparent;border-radius:11px;cursor:pointer;font:700 10.5px Manrope;color:var(--mut);padding:6px 8px;transition:.16s}
-.edtool:hover{color:var(--ink);background:var(--surface2)}
-.edtool.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--surface))}
-.float{position:absolute;top:12px;left:12px;display:flex;gap:5px;z-index:7;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;box-shadow:var(--shadow)}
-.toasts{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
-.toast{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--info);border-radius:12px;padding:10px 16px;font:700 12.5px Manrope;box-shadow:var(--shadow);animation:pop .28s both;display:flex;gap:8px;align-items:center;max-width:90vw}
-.toast.ok{border-left-color:var(--ok)}.toast.err{border-left-color:var(--danger)}.toast.info{border-left-color:var(--accent2)}
-.modal{position:fixed;inset:0;background:var(--scrim);backdrop-filter:blur(6px);z-index:50;display:grid;place-items:center;padding:20px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:24px;width:min(470px,100%);max-height:85vh;overflow:auto;animation:pop .3s both;box-shadow:var(--shadow)}
-.card h3{font-family:Unbounded;margin:0 0 14px;font-size:19px}
-.busy{position:fixed;inset:0;z-index:60;background:var(--scrim);backdrop-filter:blur(5px);display:grid;place-items:center}
-.busybox{display:flex;flex-direction:column;align-items:center;gap:13px;font:800 14px Manrope;color:var(--ink);background:var(--surface);border:1px solid var(--line);padding:28px 34px;border-radius:20px;box-shadow:var(--shadow)}
-.busynote{font:600 11.5px Manrope;color:var(--mut);text-align:center;max-width:250px}
-.spinner{width:46px;height:46px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:spin .9s linear infinite}
-.plan{border:1px solid var(--line);border-radius:14px;padding:13px;margin:9px 0;display:flex;justify-content:space-between;align-items:center;background:var(--surface2)}
-.plan b{font-family:Unbounded;font-size:14px}
-.unlock{display:flex;gap:8px;align-items:center;font:600 12.5px Manrope;margin:6px 0}
-.unlock svg{color:var(--ok);flex:none}
-.empty{text-align:center;color:var(--mut);font:600 12px Manrope;padding:14px 6px;line-height:1.5}
-@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(70px,-50px) scale(1.18)}}
-@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes float{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-5px)}}
-`;
-const P = {
-  scissors: 'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M20 4L8.1 15.9 M14.5 14.5L20 20 M8.1 8.1L12 12',
-  type: 'M4 7V4h16v3 M12 4v16 M9 20h6',
-  image: 'M3 5h18v14H3z M8.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M21 15l-5-5-9 9',
-  shapes: 'M4 4h8v8H4z M16 12a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
-  palette: 'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-.5-2 1-2h2a4 4 0 0 0 4-4c0-5-4-10-9-10z M7.5 10h.01 M12 7h.01 M16.5 10h.01',
-  sparkles: 'M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z',
-  brush: 'M9.06 11.9l8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.07 M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3z',
-  eraser: 'M20 20H8.5l-4.2-4.2a2 2 0 0 1 0-2.8L13 4.3a2 2 0 0 1 2.8 0l4.9 4.9a2 2 0 0 1 0 2.8L13 19.7',
-  grid: 'M3 9h18 M3 15h18 M9 3v18 M15 3v18',
-  frame: 'M6 2v20 M18 2v20 M2 6h20 M2 18h20',
-  undo: 'M3 7v6h6 M3 13a9 9 0 1 0 3-7.7L3 7',
-  redo: 'M21 7v6h-6 M21 13a9 9 0 1 1-3-7.7L21 7',
-  trash: 'M3 6h18 M8 6V4h8v2 M6 6l1 14h10l1-14 M10 11v6 M14 11v6',
-  copy: 'M9 9h11v11H9z M5 15H4V4h11v1',
-  download: 'M12 3v12 M6 11l6 6 6-6 M4 21h16',
-  x: 'M6 6l12 12 M18 6L6 18',
-  plus: 'M12 5v14 M5 12h14',
-  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-4.3-4.3',
-  crown: 'M3 17l2-9 5 5 2-7 2 7 5-5 2 9z M3 20h18',
-  up: 'M12 19V5 M5 12l7-7 7 7',
-  down: 'M12 5v14 M19 12l-7 7-7-7',
-  back: 'M15 18l-6-6 6-6',
-  wand: 'M15 4V2 M15 10V8 M11.5 6h-2 M20.5 6h-2 M17.8 3.2l1.4-1.4 M17.8 8.8l1.4 1.4 M3 21L14 10',
-  video: 'M3 6h13v12H3z M16 10l5-3v10l-5-3',
-  apps: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
-  check: 'M20 6L9 17l-5-5',
-  layers: 'M12 2l10 6-10 6L2 8z M2 16l10 6 10-6',
-  lock: 'M6 11h12v9H6z M9 11V7a3 3 0 0 1 6 0v4',
-  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-4 3.6-7 8-7s8 3 8 7',
-  sliders: 'M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6',
-  dice: 'M4 4h16v16H4z M8.5 8.5h.01 M15.5 8.5h.01 M12 12h.01 M8.5 15.5h.01 M15.5 15.5h.01',
-  reset: 'M3 12a9 9 0 1 0 9-9 9 9 0 0 0-6.4 2.6L3 8 M3 3v5h5',
-  zoom: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-4.3-4.3 M8 11h6 M11 8v6',
-  magnet: 'M6 3v8a6 6 0 0 0 12 0V3 M6 8h4 M14 8h4',
-  doc: 'M6 2h8l4 4v16H6z M14 2v4h4',
-  move: 'M12 2v20 M2 12h20 M9 5l3-3 3 3 M9 19l3 3 3-3 M5 9l-3 3 3 3 M19 9l3 3-3 3'
+const getAuthStr = (lang) => AUTH_STR[lang] || AUTH_STR.en;
+
+const getPrompt = (ln) => `Evaluate claim against 5 principles: Identity, Non-Contradiction, Causality, Finality, Hierarchy. For each: status PASS/FAIL/PARTIAL, status_label in ${ln}, justification in ${ln}. overall_verdict in ${ln}, verdict_color green/red, conclusion in ${ln}. JSON only: {"identity":{"status":"","status_label":"","justification":""},"non_contradiction":{"status":"","status_label":"","justification":""},"causality":{"status":"","status_label":"","justification":""},"finality":{"status":"","status_label":"","justification":""},"hierarchy":{"status":"","status_label":"","justification":""},"overall_verdict":"","verdict_color":"","conclusion":""}`;
+const PK = ['identity','non_contradiction','causality','finality','hierarchy'];
+const validate = (d) => { for (const k of [...PK,'overall_verdict','verdict_color','conclusion']) if (!(k in d)) return `Missing ${k}`; for (const k of PK) { if (!d[k].status || !['PASS','FAIL','PARTIAL'].includes(d[k].status)) return `Bad ${k}`; if (!d[k].justification) return `No just ${k}`; } if (!['green','red'].includes(d.verdict_color)) return 'Bad color'; return null; };
+
+const Logo = ({size=40}) => <svg width={size} height={size} viewBox="0 0 100 100" fill="none"><circle cx="20" cy="50" r="8" stroke="var(--accent)" strokeWidth="1.5"/><circle cx="80" cy="50" r="8" stroke="var(--accent)" strokeWidth="1.5"/><line x1="28" y1="50" x2="72" y2="50" stroke="var(--accent)" strokeWidth="1"/><circle cx="20" cy="50" r="2" fill="var(--accent)"/><circle cx="80" cy="50" r="2" fill="var(--accent)"/></svg>;
+const Modal = ({children,off,wide}) => <div className="modal-overlay animate-fade" onClick={off}><div className="modal-box animate-fade-up" style={{maxWidth:wide?'720px':'520px'}} onClick={e=>e.stopPropagation()}>{children}</div></div>;
+const InputField = ({label,type,value,onChange,onKeyDown,placeholder}) => <div className="mb-4"><label className="block text-xs tracking-[0.15em] mb-2" style={{color:'var(--text-muted)',fontFamily:'var(--font-ui)'}}>{label.toUpperCase()}</label><input type={type} value={value} onChange={onChange} onKeyDown={onKeyDown} placeholder={placeholder} className="w-full p-3 text-base" style={{background:'transparent',border:'1px solid var(--glass-border)',color:'var(--text)',borderRadius:'var(--radius)',fontFamily:'var(--font-ui)',outline:'none'}}/></div>;
+
+const LangModal = ({cur,on,off,t}) => <Modal off={off}><h3 className="font-display text-2xl mb-6 text-center" style={{color:'var(--text)'}}>{t.selectLanguage}</h3><div className="grid grid-cols-2 gap-2" style={{maxHeight:'60vh',overflowY:'auto'}}>{languages.map(l=><button key={l.code} onClick={()=>on(l.code)} className={`py-3 px-2 text-sm ${cur===l.code?'btn-luxury':'btn-outline'}`}>{l.name}</button>)}</div></Modal>;
+const ThemeModal = ({cur,on,off,t}) => { const themes = [{key:'athenian',name:t.themeNames.athenian},{key:'bauhaus',name:t.themeNames.bauhaus},{key:'swiss',name:t.themeNames.swiss},{key:'wabisabi',name:t.themeNames.wabisabi},{key:'deco',name:t.themeNames.deco}]; return <Modal off={off}><h3 className="font-display text-2xl mb-6 text-center" style={{color:'var(--text)'}}>{t.selectDesign}</h3><div className="space-y-2">{themes.map(th=><button key={th.key} onClick={()=>on(th.key)} className="w-full p-4 flex items-center justify-between" style={{background:'var(--bg-solid)',border:`2px solid ${cur===th.key?'var(--accent)':'var(--glass-border)'}`,borderRadius:'var(--radius)'}}><div className="text-left"><div className="font-display text-base" style={{color:'var(--text)'}}>{th.name}</div></div><div className="w-10 h-10" style={{background:'var(--btn-grad)',borderRadius:'var(--radius)'}}/></button>)}</div></Modal>; };
+
+const PhilosophyModal = ({off,t}) => <Modal off={off} wide>
+  <div style={{textAlign:'center',marginBottom:'24px'}}><Logo size={64}/></div>
+  <h2 className="font-display text-2xl sm:text-3xl mb-6 text-center" style={{color:'var(--text)',letterSpacing:'0.05em',lineHeight:1.2}}>{t.philosophy.title}</h2>
+  <div className="glass" style={{padding:'24px',marginBottom:'16px',borderRadius:'var(--radius)'}}>
+    <div style={{fontSize:'10px',letterSpacing:'0.25em',color:'var(--accent)',marginBottom:'12px',fontFamily:'var(--font-ui)',fontWeight:'600'}}>DEFINITION</div>
+    <p className="font-body" style={{fontSize:'16px',color:'var(--text)',lineHeight:1.7}}>{t.philosophy.definition}</p>
+  </div>
+  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div className="glass" style={{padding:'20px',borderRadius:'var(--radius)'}}>
+      <div style={{fontSize:'10px',letterSpacing:'0.25em',color:'var(--accent)',marginBottom:'10px',fontFamily:'var(--font-ui)',fontWeight:'600'}}>STRUCTURE</div>
+      <p className="font-body" style={{fontSize:'14px',color:'var(--text)',lineHeight:1.6}}>{t.philosophy.structure}</p>
+    </div>
+    <div className="glass" style={{padding:'20px',borderRadius:'var(--radius)'}}>
+      <div style={{fontSize:'10px',letterSpacing:'0.25em',color:'var(--accent)',marginBottom:'10px',fontFamily:'var(--font-ui)',fontWeight:'600'}}>DYNAMICS</div>
+      <p className="font-body" style={{fontSize:'14px',color:'var(--text)',lineHeight:1.6}}>{t.philosophy.dynamics}</p>
+    </div>
+    <div className="glass" style={{padding:'20px',borderRadius:'var(--radius)'}}>
+      <div style={{fontSize:'10px',letterSpacing:'0.25em',color:'var(--accent)',marginBottom:'10px',fontFamily:'var(--font-ui)',fontWeight:'600'}}>RELEVANCE</div>
+      <p className="font-body" style={{fontSize:'14px',color:'var(--text)',lineHeight:1.6}}>{t.philosophy.relevance}</p>
+    </div>
+  </div>
+  <button onClick={off} className="w-full btn-luxury py-3 text-xs tracking-[0.2em] mt-8">{t.gotIt}</button>
+</Modal>;
+
+const SettingsModal = ({user,onClose,onLogout,onClearHistory,onResetAll,onThemeChange,onLangChange,themeKey,lang,a,t}) => {
+  const [tab,setTab] = useState('profile');
+  const [newEmail,setNewEmail] = useState(user.email);
+  const [newPwd,setNewPwd] = useState('');
+  const [msg,setMsg] = useState('');
+  const [msgType,setMsgType] = useState('success');
+  const saveEmail = async () => {
+    if(!newEmail.includes('@')){setMsg(a.invalidEmail);setMsgType('error');return;}
+    const {error} = await supabase.auth.updateUser({email:newEmail});
+    if(error){setMsg(error.message);setMsgType('error');}else{setMsg('Email update requested');setMsgType('success');}
+  };
+  const savePwd = async () => {
+    if(!newPwd||newPwd.length<6){setMsg(a.passwordShort);setMsgType('error');return;}
+    const {error} = await supabase.auth.updateUser({password:newPwd});
+    if(error){setMsg(error.message);setMsgType('error');}else{setMsg(a.success);setMsgType('success');setNewPwd('');}
+  };
+  const resetPwd = async () => {
+    if(!user.email){setMsg(a.invalidEmail);setMsgType('error');return;}
+    const {error} = await supabase.auth.resetPasswordForEmail(user.email,{redirectTo:window.location.origin});
+    if(error){setMsg(error.message);setMsgType('error');}else{setMsg(a.passwordReset);setMsgType('success');}
+  };
+  const tabs = [{k:'profile',l:a.profile},{k:'appearance',l:a.appearance},{k:'data',l:a.data},{k:'about',l:a.about}];
+  return <Modal off={onClose} wide>
+    <div className="flex gap-2 mb-6 border-b" style={{borderColor:'var(--glass-border)',overflowX:'auto'}}>
+      {tabs.map(tb=><button key={tb.k} onClick={()=>{setTab(tb.k);setMsg('');}} className="px-4 py-2 text-xs tracking-wider whitespace-nowrap" style={{borderBottom:tab===tb.k?'2px solid var(--accent)':'2px solid transparent',color:tab===tb.k?'var(--accent)':'var(--text-muted)',fontFamily:'var(--font-ui)'}}>{tb.l.toUpperCase()}</button>)}
+    </div>
+    {tab==='profile'&&<div>
+      <h3 className="font-display text-xl mb-4" style={{color:'var(--text)'}}>{a.profile}</h3>
+      <div className="glass p-3 mb-4"><div className="text-xs tracking-[0.2em] mb-1" style={{color:'var(--text-muted)'}}>{a.changeEmail.toUpperCase()}</div><div className="font-body" style={{color:'var(--text)'}}>{user.email}</div></div>
+      <InputField label={a.changeEmail} type="email" value={newEmail} onChange={e=>setNewEmail(e.target.value)}/>
+      <button onClick={saveEmail} className="btn-luxury px-6 py-2 text-xs tracking-wider mb-6">{a.save}</button>
+      <h3 className="font-display text-xl mb-4 mt-8" style={{color:'var(--text)'}}>{a.changePassword}</h3>
+      <InputField label={a.newPassword} type="password" value={newPwd} onChange={e=>setNewPwd(e.target.value)}/>
+      <button onClick={savePwd} className="btn-luxury px-6 py-2 text-xs tracking-wider mb-4">{a.updatePassword}</button>
+      <button onClick={resetPwd} className="btn-outline px-6 py-2 text-xs tracking-wider mb-6">{a.passwordReset}</button>
+      {msg&&<p className="text-sm mb-4" style={{color:msgType==='success'?'var(--accent)':'var(--danger)'}}>{msg}</p>}
+      <button onClick={()=>{onLogout();onClose();}} className="w-full btn-outline py-3 text-xs tracking-wider mt-8" style={{borderColor:'var(--danger)',color:'var(--danger)'}}>{a.logout.toUpperCase()}</button>
+    </div>}
+    {tab==='appearance'&&<div>
+      <h3 className="font-display text-xl mb-4" style={{color:'var(--text)'}}>{a.appearance}</h3>
+      <h4 className="font-display text-base mb-3 mt-6" style={{color:'var(--text)'}}>{a.theme}</h4>
+      <div className="grid grid-cols-2 gap-2 mb-6">{[{key:'athenian',name:t.themeNames.athenian},{key:'bauhaus',name:t.themeNames.bauhaus},{key:'swiss',name:t.themeNames.swiss},{key:'wabisabi',name:t.themeNames.wabisabi},{key:'deco',name:t.themeNames.deco}].map(th=><button key={th.key} onClick={()=>onThemeChange(th.key)} className={`p-3 text-sm ${themeKey===th.key?'btn-luxury':'btn-outline'}`}>{th.name}</button>)}</div>
+      <h4 className="font-display text-base mb-3" style={{color:'var(--text)'}}>{a.language}</h4>
+      <div className="grid grid-cols-2 gap-2">{languages.map(l=><button key={l.code} onClick={()=>onLangChange(l.code)} className={`py-2 text-sm ${lang===l.code?'btn-luxury':'btn-outline'}`}>{l.name}</button>)}</div>
+    </div>}
+    {tab==='data'&&<div>
+      <h3 className="font-display text-xl mb-4" style={{color:'var(--text)'}}>{a.data}</h3>
+      <button onClick={()=>{if(confirm('Clear history?'))onClearHistory();}} className="w-full btn-outline py-3 text-xs tracking-wider mb-3">{a.clearHistory.toUpperCase()}</button>
+      <button onClick={()=>{if(confirm('Reset ALL data?'))onResetAll();}} className="w-full btn-outline py-3 text-xs tracking-wider" style={{borderColor:'var(--danger)',color:'var(--danger)'}}>{a.resetAll.toUpperCase()}</button>
+    </div>}
+    {tab==='about'&&<div>
+      <h3 className="font-display text-xl mb-4" style={{color:'var(--text)'}}>{a.about}</h3>
+      <div className="glass p-4 mb-4"><div className="text-xs tracking-[0.2em] mb-2" style={{color:'var(--text-muted)'}}>{t.versionLabel}</div><div className="font-display text-lg" style={{color:'var(--text)'}}>{t.version}</div></div>
+      <div className="glass p-4 mb-4"><div className="text-xs tracking-[0.2em] mb-2" style={{color:'var(--text-muted)'}}>{t.signedInAs}</div><div className="font-body text-base" style={{color:'var(--text)'}}>{user.email}</div></div>
+      <p className="font-body text-sm" style={{color:'var(--text-muted)'}}>{t.aboutText}</p>
+    </div>}
+  </Modal>;
 };
-const Icon = ({ n, s = 18 }) => (<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={P[n]} /></svg>);
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const readAsDataURL = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('не удалось прочитать файл')); r.readAsDataURL(file); });
 
-const videoFrame = (file) => new Promise((resolve, reject) => {
-  const url = URL.createObjectURL(file);
-  const v = document.createElement('video');
-  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
-  const cleanup = () => URL.revokeObjectURL(url);
-  const timer = setTimeout(() => { cleanup(); reject(new Error('видео не загрузилось')); }, 20000);
-  v.onloadeddata = () => { try { v.currentTime = Math.min(1, (v.duration || 2) * 0.1); } catch (e) {} };
-  v.onseeked = () => {
-    try {
-      const c = document.createElement('canvas');
-      c.width = v.videoWidth || 1280; c.height = v.videoHeight || 720;
-      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-      clearTimeout(timer); cleanup(); resolve({ src: c.toDataURL('image/png'), w: c.width, h: c.height });
-    } catch (e) { clearTimeout(timer); cleanup(); reject(new Error('не удалось взять кадр')); }
-  };
-  v.onerror = () => { clearTimeout(timer); cleanup(); reject(new Error('формат видео не поддерживается')); };
-});
+const PrinModal = ({p,off,t}) => { const i = t.principleDescriptions[p]; return <Modal off={off}><h3 className="font-display text-2xl mb-4" style={{color:'var(--text)'}}>{i.title}</h3><p className="font-body text-lg leading-relaxed mb-6" style={{color:'var(--text-muted)'}}>{i.text}</p><button onClick={off} className="w-full btn-luxury py-3 text-xs tracking-[0.2em]">{t.gotIt}</button></Modal>; };
+const CatModal = ({cat,off,t}) => { const title = t.categories[cat]; const desc = t.categoryDesc[cat]; return <Modal off={off}><h3 className="font-display text-2xl mb-4" style={{color:'var(--text)'}}>{title}</h3><p className="font-body text-lg leading-relaxed mb-6" style={{color:'var(--text-muted)'}}>{desc}</p><button onClick={off} className="w-full btn-luxury py-3 text-xs tracking-[0.2em]">{t.gotIt}</button></Modal>; };
+const GiantModal = ({giant,off,t}) => { const name = t.giants[giant]; const axiom = t.giantAxioms[giant]; const res = t.giantResults[giant]; const isK = res.color==='green'; return <Modal off={off}><div style={{textAlign:'center',marginBottom:'16px'}}><Logo size={48}/></div><h3 className="font-display text-3xl mb-2" style={{color:'var(--text)'}}>{name}</h3><div className="glass" style={{padding:'20px',marginBottom:'16px',borderRadius:'var(--radius)'}}><div style={{fontSize:'10px',letterSpacing:'0.2em',color:'var(--text-muted)',marginBottom:'8px'}}>AXIOM</div><p className="font-body" style={{fontStyle:'italic',fontSize:'18px',color:'var(--text)',lineHeight:1.5}}>"{axiom}"</p></div><div style={{background:isK?'var(--success)':'var(--danger)',color:'#fff',padding:'20px',textAlign:'center',marginBottom:'16px',borderRadius:'var(--radius)'}}><div style={{fontSize:'10px',letterSpacing:'0.2em',opacity:0.85,marginBottom:'6px'}}>{t.verdict.toUpperCase()}</div><div className="font-display" style={{fontSize:'18px'}}>{res.verdict}</div></div><p className="font-body" style={{fontSize:'15px',color:'var(--text-muted)',lineHeight:1.6}}>{res.summary}</p><button onClick={off} className="w-full btn-luxury py-3 text-xs tracking-[0.2em] mt-6">{t.gotIt}</button></Modal>; };
+const ResultCard = ({claim,result,ref,t}) => { const isK = result.verdict_color==='green'; const sc = s => s==='PASS'?{c:'var(--success)'}:s==='FAIL'?{c:'var(--danger)'}:{c:'var(--accent)'}; return <div ref={ref} className="glass" style={{padding:'40px',width:'100%',maxWidth:'640px',color:'var(--text)',position:'relative'}}><div style={{position:'absolute',top:'20px',right:'24px',fontSize:'10px',letterSpacing:'0.2em',color:'var(--text-muted)'}}>{t.version}</div><div style={{textAlign:'center',marginBottom:'28px'}}><div style={{margin:'0 auto 16px'}}><Logo size={56}/></div><div className="font-display" style={{fontSize:'12px',letterSpacing:'0.3em',color:'var(--text-muted)'}}>{t.appName.toUpperCase()}</div></div><div style={{border:'1px solid var(--glass-border)',padding:'20px',marginBottom:'24px',borderRadius:'var(--radius)'}}><div style={{fontSize:'10px',letterSpacing:'0.2em',color:'var(--text-muted)',marginBottom:'8px'}}>{t.claimUnderTest.toUpperCase()}</div><div className="font-body" style={{fontStyle:'italic',fontSize:'18px',color:'var(--text)',lineHeight:1.5}}>"{claim}"</div></div><div style={{background:isK?'var(--success)':'var(--danger)',color:'#fff',padding:'24px',textAlign:'center',marginBottom:'24px',borderRadius:'var(--radius)'}}><div style={{fontSize:'10px',letterSpacing:'0.2em',opacity:0.85,marginBottom:'8px'}}>{t.verdict.toUpperCase()}</div><div className="font-display" style={{fontSize:'22px',letterSpacing:'0.1em'}}>{result.overall_verdict}</div></div><div style={{display:'flex',flexDirection:'column',gap:'12px',marginBottom:'24px'}}>{PK.map((k,i)=>{const d=result[k];const c=sc(d.status);return <div key={k} className="glass" style={{padding:'16px',borderRadius:'var(--radius)'}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'8px'}}><span className="font-display" style={{fontSize:'15px',color:'var(--text)'}}>{t.principleLabels[i]}</span><span style={{fontSize:'10px',letterSpacing:'0.15em',color:c.c,background:c.c+'15',border:`1px solid ${c.c}`,padding:'4px 12px',borderRadius:'var(--radius)'}}>{d.status_label||d.status}</span></div><p className="font-body" style={{fontSize:'15px',color:'var(--text-muted)',lineHeight:1.6}}>{d.justification}</p></div>;})}</div><div style={{borderTop:'1px solid var(--glass-border)',paddingTop:'20px',textAlign:'center'}}><p className="font-body" style={{fontStyle:'italic',fontSize:'15px',color:'var(--text-muted)',lineHeight:1.6}}>{result.conclusion}</p><div style={{fontSize:'10px',letterSpacing:'0.2em',color:'var(--text-muted)',marginTop:'16px'}}>@structural.microscope · {t.version}</div></div></div>; };
 
-function useImage(src) {
-  const [image, setImage] = useState(null);
-  useEffect(() => {
-    if (!src) { setImage(null); return; }
-    const img = new window.Image();
-    img.onload = () => setImage(img);
-    img.src = src;
-    return () => { img.onload = null; };
-  }, [src]);
-  return image;
-}
-
-function NodeView({ el, selected, onSelect, onChange, register, tool, accent }) {
-  const ref = useRef(null);
-  const img = useImage(el.type === 'image' ? el.src : null);
-  useEffect(() => { register(el.id, ref.current); return () => register(el.id, null); }, [el.id, img, register]);
-  useEffect(() => { if (el.type === 'image' && img && ref.current) ref.current.cache(); },
-    [img, el.type, el.width, el.height, el.fx && el.fx.b, el.fx && el.fx.c, el.fx && el.fx.s, el.fx && el.fx.blur, el.crop && el.crop.x, el.crop && el.crop.y, el.crop && el.crop.width, el.crop && el.crop.height]);
-  const common = {
-    ref, x: el.x, y: el.y, rotation: el.rotation || 0, opacity: el.opacity == null ? 1 : el.opacity,
-    draggable: tool === 'select', onClick: onSelect, onTap: onSelect,
-    onDragEnd: (e) => onChange({ x: e.target.x(), y: e.target.y() })
-  };
-  const st = selected ? accent : (el.stroke || undefined);
-  const sw = selected ? 3 : (el.strokeWidth || 0);
-  if (el.type === 'image') {
-    if (!img) return null;
-    const fx = el.fx || {}; const filters = [];
-    if (fx.b) filters.push(Konva.Filters.Brighten);
-    if (fx.c) filters.push(Konva.Filters.Contrast);
-    if (fx.s) filters.push(Konva.Filters.Saturate);
-    if (fx.blur) filters.push(Konva.Filters.Blur);
-    return <KonvaImage {...common} image={img} width={el.width} height={el.height} crop={el.crop || undefined} scaleX={el.scaleX || 1} scaleY={el.scaleY || 1} filters={filters} brightness={fx.b || 0} contrast={fx.c || 0} saturation={fx.s || 0} blurRadius={fx.blur || 0} stroke={st} strokeWidth={sw} />;
-  }
-  if (el.type === 'text') return <Text {...common} text={el.text} fontSize={el.fontSize} fontFamily={el.fontFamily} fontStyle={el.fontStyle || 'normal'} fill={el.fill} align={el.align || 'left'} width={el.width} scaleX={el.scaleX || 1} scaleY={el.scaleY || 1} stroke={selected ? accent : undefined} strokeWidth={selected ? 1 : 0} />;
-  if (el.type === 'rect') return <Rect {...common} width={el.width} height={el.height} fill={el.fill} cornerRadius={el.radius || 0} scaleX={el.scaleX || 1} scaleY={el.scaleY || 1} stroke={st} strokeWidth={sw} />;
-  if (el.type === 'circle') return <Ellipse {...common} radiusX={el.width / 2} radiusY={el.height / 2} fill={el.fill} scaleX={el.scaleX || 1} scaleY={el.scaleY || 1} stroke={st} strokeWidth={sw} />;
-  if (el.type === 'triangle') return <RegularPolygon {...common} sides={3} radius={el.width / 2} fill={el.fill} scaleX={el.scaleX || 1} scaleY={el.scaleY || 1} stroke={st} strokeWidth={sw} />;
-  if (el.type === 'line') return <Line {...common} points={el.points} stroke={el.fill} strokeWidth={el.strokeWidth || 6} lineCap="round" scaleX={el.scaleX || 1} scaleY={el.scaleY || 1} />;
-  if (el.type === 'draw') return <Line points={el.points} stroke={el.stroke} strokeWidth={el.strokeWidth} lineCap="round" lineJoin="round" tension={0.5} listening={false} opacity={el.opacity == null ? 1 : el.opacity} />;
-  return null;
-}
 export default function App() {
-  const [theme, setTheme] = useState(() => { try { return localStorage.getItem(THEME_KEY) || 'studio'; } catch (e) { return 'studio'; } });
-  const T = THEMES[theme] || THEMES.studio;
-  const accent = T.vars['--accent'];
-  const [screen, setScreen] = useState('home');
-  const [tab, setTab] = useState('Фото');
-  const [docName, setDocName] = useState('Без названия');
-  const [elements, setElements] = useState([]);
-  const [bg, setBg] = useState({ mode: 'solid', color: '#ffffff', from: '#ff2fb3', to: '#7b61ff' });
-  const [format, setFormat] = useState({ label: 'Пост Instagram', w: 1080, h: 1080 });
-  const [selectedId, setSelectedId] = useState(null);
-  const [tool, setTool] = useState('select');
-  const [gridOn, setGridOn] = useState(false);
-  const [gridSize, setGridSize] = useState(100);
-  const [snap, setSnap] = useState(false);
-  const [zoom, setZoom] = useState(1);
-  const [brushColor, setBrushColor] = useState('#e6007e');
-  const [brushSize, setBrushSize] = useState(8);
-  const [pro, setPro] = useState(false);
-  const [user, setUser] = useState(null);
-  const [authOpen, setAuthOpen] = useState(false);
-  const [authMode, setAuthMode] = useState('in');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [authBusy, setAuthBusy] = useState(false);
-  const [authErr, setAuthErr] = useState('');
-  const [proOpen, setProOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [bgProgress, setBgProgress] = useState(0);
-  const [toasts, setToasts] = useState([]);
-  const [saveStatus, setSaveStatus] = useState('');
-  const [cs, setCs] = useState({ w: 800, h: 600 });
-  const [undoStack, setUndoStack] = useState([]);
-  const [redoStack, setRedoStack] = useState([]);
+  const [lang,setLang] = useState(()=>localStorage.getItem('sm_lang')||'en');
+  const [themeKey,setThemeKey] = useState(()=>localStorage.getItem('sm_theme')||'athenian');
+  const [session,setSession] = useState(null);
+  const [authScreen,setAuthScreen] = useState('login');
+  const [email,setEmail] = useState('');
+  const [password,setPassword] = useState('');
+  const [authError,setAuthError] = useState('');
+  const [authSuccess,setAuthSuccess] = useState('');
+  const [showLang,setShowLang] = useState(false);
+  const [showTheme,setShowTheme] = useState(false);
+  const [showSettings,setShowSettings] = useState(false);
+  const [showPhilosophy,setShowPhilosophy] = useState(false);
+  const [screen,setScreen] = useState('welcome');
+  const [claim,setClaim] = useState('');
+  const [result,setResult] = useState(null);
+  const [error,setError] = useState('');
+const [smResult,setSmResult] = useState(null);
+  const handleSMAnalyze = async () => { if (!claim) return; setSmLoading(true); setSmResult(null); try { const r = await analyzeClaim(claim); setSmResult(r); } catch(e) { console.error(e); } finally { setSmLoading(false); } };
+  const [smLoading,setSmLoading] = useState(false);
+  const [activePrinciple,setActivePrinciple] = useState(null);
+  const [activeCat,setActiveCat] = useState(null);
+  const [activeGiant,setActiveGiant] = useState(null);
+  const [scanningIndex,setScanningIndex] = useState(-1);
+  const [history,setHistory] = useState([]);
+  const [isExporting,setIsExporting] = useState(false);
+  const cardRef = useRef(null);
+  const t = translations[lang]||translations.en;
+  const a = getAuthStr(lang);
+  const langName = (languages.find(l=>l.code===lang)||languages[0]).name;
 
-  const stageRef = useRef(null); const trRef = useRef(null);
-  const nodeRefs = useRef({}); const containerRef = useRef(null);
-  const lastHist = useRef(0);
-  const elementsRef = useRef(elements); const bgRef = useRef(bg); const formatRef = useRef(format);
-  const drawingRef = useRef(null); const erasingRef = useRef(false);
-  useEffect(() => { elementsRef.current = elements; bgRef.current = bg; formatRef.current = format; }, [elements, bg, format]);
-  useEffect(() => { try { localStorage.setItem(THEME_KEY, theme); } catch (e) {} }, [theme]);
+  useEffect(()=>{document.documentElement.setAttribute('data-theme',themeKey);localStorage.setItem('sm_theme',themeKey);},[themeKey]);
+  useEffect(()=>{localStorage.setItem('sm_lang',lang);},[lang]);
+  useEffect(()=>{const s=localStorage.getItem('sm_history');if(s)setHistory(JSON.parse(s));},[]);
+  useEffect(()=>{const {data:{subscription}} = supabase.auth.onAuthStateChange((event,sess)=>{if(sess){setSession({email:sess.user.email,id:sess.user.id});}else{setSession(null);}});supabase.auth.getSession().then(({data:{session:sess}})=>{if(sess)setSession({email:sess.user.email,id:sess.user.id});});return ()=>subscription.unsubscribe();},[]);
 
-  const register = useCallback((id, node) => { if (node) nodeRefs.current[id] = node; else delete nodeRefs.current[id]; }, []);
-  const toast = (msg, type = 'info') => { const id = uid(); setToasts(t => [...t, { id, msg, type }]); setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3000); };
-  const fit = Math.max(0.05, Math.min((cs.w - 24) / format.w, (cs.h - 24) / format.h, 1));
-  const scale = fit * zoom;
-
-  const pushHist = () => {
-    const now = Date.now();
-    if (now - lastHist.current > 450) {
-      setUndoStack(s => [...s.slice(-59), { elements: elementsRef.current, bg: bgRef.current, format: formatRef.current }]);
-      setRedoStack([]);
-    }
-    lastHist.current = now;
+  const handleRegister = async () => {
+    setAuthError('');setAuthSuccess('');
+    if(!email.includes('@')){setAuthError(a.invalidEmail);return;}
+    if(password.length<6){setAuthError(a.passwordShort);return;}
+    const {error} = await supabase.auth.signUp({email,password});
+    if(error){setAuthError(error.message);}else{setAuthSuccess(a.checkEmail);}
   };
-  const undo = () => { if (!undoStack.length) return; const s = undoStack[undoStack.length - 1]; setRedoStack(r => [...r, { elements: elementsRef.current, bg: bgRef.current, format: formatRef.current }]); setUndoStack(u => u.slice(0, -1)); setElements(s.elements); setBg(s.bg); setFormat(s.format); setSelectedId(null); };
-  const redo = () => { if (!redoStack.length) return; const s = redoStack[redoStack.length - 1]; setUndoStack(u => [...u, { elements: elementsRef.current, bg: bgRef.current, format: formatRef.current }]); setRedoStack(r => r.slice(0, -1)); setElements(s.elements); setBg(s.bg); setFormat(s.format); setSelectedId(null); };
-  const mutate = (fn) => { pushHist(); setElements(fn); };
-  const updateEl = (id, patch) => mutate(prev => prev.map(e => e.id === id ? { ...e, ...patch } : e));
-  const snapVal = (v) => snap ? Math.round(v / gridSize) * gridSize : v;
-
-  useEffect(() => {
-    try { const raw = localStorage.getItem(DRAFT_KEY); if (raw) { const d = JSON.parse(raw); if (d && Array.isArray(d.elements)) { setElements(d.elements); if (d.bg) setBg(d.bg); if (d.format) setFormat(d.format); if (d.docName) setDocName(d.docName); } } } catch (e) {}
-  }, []);
-  useEffect(() => {
-    if (user) return;
-    const t = setTimeout(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ elements, bg, format, docName })); setSaveStatus('Черновик сохранён'); } catch (e) { setSaveStatus('Черновик не сохранён'); } }, 800);
-    return () => clearTimeout(t);
-  }, [elements, bg, format, docName, user]);
-
-  const loadProject = async (u) => {
-    const { data } = await supabase.from('projects').select('data').eq('user_id', u.id).maybeSingle();
-    if (data && data.data && Array.isArray(data.data.elements)) { setElements(data.data.elements); if (data.data.bg) setBg(data.data.bg); if (data.data.format) setFormat(data.data.format); if (data.data.docName) setDocName(data.data.docName); }
+  const handleLogin = async () => {
+    setAuthError('');setAuthSuccess('');
+    if(!email.includes('@')){setAuthError(a.invalidEmail);return;}
+    const {error} = await supabase.auth.signInWithPassword({email,password});
+    if(error){setAuthError(error.message==='Invalid login credentials'?a.wrongPassword:error.message);}
   };
-
-  useLayoutEffect(() => {
-    if (screen !== 'editor') return;
-    const measure = () => { const r = containerRef.current && containerRef.current.getBoundingClientRect(); if (r) setCs({ w: r.width, h: r.height }); };
-    measure(); const id = setTimeout(measure, 120);
-    window.addEventListener('resize', measure);
-    return () => { clearTimeout(id); window.removeEventListener('resize', measure); };
-  }, [screen]);
-
-  useEffect(() => {
-    const tr = trRef.current; if (!tr) return;
-    const node = selectedId && tool === 'select' ? nodeRefs.current[selectedId] : null;
-    tr.nodes(node ? [node] : []); tr.getLayer() && tr.getLayer().batchDraw();
-  }, [selectedId, elements, tool, screen, theme]);
-
-  useEffect(() => {
-    const onKey = (e) => {
-      const tag = (e.target.tagName || '').toLowerCase();
-      if (tag === 'input' || tag === 'textarea') return;
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) deleteSel();
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); dupSel(); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [selectedId, elements, undoStack, redoStack]);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => { const u = data.session ? data.session.user : null; setUser(u); if (u) loadProject(u); }).catch(() => {});
-    const { data: l } = supabase.auth.onAuthStateChange((_e, s) => { const u = s ? s.user : null; setUser(u); if (u) loadProject(u); });
-    return () => l.subscription.unsubscribe();
-  }, []);
-  useEffect(() => {
-    if (!user || screen !== 'editor') return;
-    setSaveStatus('Сохранение...');
-    const t = setTimeout(async () => {
-      const { error } = await supabase.from('projects').upsert({ user_id: user.id, data: { elements, bg, format, docName }, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-      setSaveStatus(error ? 'Ошибка сохранения' : 'Сохранено в аккаунт');
-    }, 1200);
-    return () => clearTimeout(t);
-  }, [elements, bg, format, docName, user, screen]);
-    const addText = () => { const id = uid(); mutate(p => [...p, { id, type: 'text', x: format.w / 2 - 200, y: format.h / 2 - 40, width: 400, text: 'Напиши здесь', fontSize: 64, fill: '#17121f', fontFamily: 'Unbounded', fontStyle: 'normal', align: 'left' }]); setSelectedId(id); setTool('select'); };
-  const addShape = (kind) => { const id = uid(); const base = { id, type: kind, x: format.w / 2, y: format.h / 2, fill: accent, opacity: 1, strokeWidth: 0, stroke: '#17121f' }; const el = kind === 'rect' ? { ...base, x: format.w / 2 - 150, y: format.h / 2 - 150, width: 300, height: 300, radius: 24 } : kind === 'line' ? { ...base, points: [0, 0, 300, 0], strokeWidth: 8, fill: accent } : { ...base, width: 300, height: 300 }; mutate(p => [...p, el]); setSelectedId(id); setTool('select'); };
-  const addImage = (src, w, h, thenRemove, fx) => { const id = uid(); const f = Math.min(format.w * 0.7 / w, format.h * 0.7 / h, 1); const width = w * f, height = h * f; mutate(p => [...p, { id, type: 'image', src, x: (format.w - width) / 2, y: (format.h - height) / 2, width, height, fx: fx || {}, opacity: 1 }]); setScreen('editor'); setSelectedId(id); setTool('select'); if (thenRemove) removeBg(id, src); };
-  const pickImage = (cb) => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const img = new window.Image(); img.onload = () => cb(r.result, img.width, img.height); img.src = r.result; }; r.readAsDataURL(f); }; inp.click(); };
-  const pickAny = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,video/*'; inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.type.startsWith('video')) { setBusy(true); try { const fr = await videoFrame(f); addImage(fr.src, fr.w, fr.h); toast('Кадр из видео добавлен', 'ok'); } catch (e) { toast(e.message, 'err'); } finally { setBusy(false); } } else { const src = await readAsDataURL(f); const img = new window.Image(); img.onload = () => addImage(src, img.width, img.height); img.src = src; } }; inp.click(); };
-  const pickMulti = (cb) => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.onchange = async () => { const files = Array.from(inp.files || []).slice(0, 4); if (!files.length) return; const imgs = await Promise.all(files.map(async f => { const src = await readAsDataURL(f); return new Promise(res => { const i = new window.Image(); i.onload = () => res({ src, w: i.width, h: i.height }); i.src = src; }); })); cb(imgs); }; inp.click(); };
-  const makeCollage = () => pickMulti(imgs => {
-    if (imgs.length < 2) { addImage(imgs[0].src, imgs[0].w, imgs[0].h); toast('Для коллажа выбери 2–4 фото', 'info'); return; }
-    const n = imgs.length, cols = 2, rows = Math.ceil(n / cols), gap = 24;
-    const cw = (format.w - gap * (cols + 1)) / cols, ch = (format.h - gap * (rows + 1)) / rows;
-    const els = imgs.map((im, i) => { const cx = i % cols, cy = Math.floor(i / cols); const sc = Math.max(cw / im.w, ch / im.h); const cropW = cw / sc, cropH = ch / sc; return { id: uid(), type: 'image', src: im.src, x: gap + cx * (cw + gap), y: gap + cy * (ch + gap), width: cw, height: ch, crop: { x: (im.w - cropW) / 2, y: (im.h - cropH) / 2, width: cropW, height: cropH }, fx: {}, opacity: 1 }; });
-    pushHist(); setElements(els); setScreen('editor'); setTool('select'); setSelectedId(null); toast('Коллаж из ' + n + ' фото собран', 'ok');
-  });
-
-  const removeBg = async (id, src) => {
-    setBusy(true); setBgProgress(0);
+  const handleLogout = async () => {await supabase.auth.signOut();setSession(null);setScreen('welcome');setEmail('');setPassword('');};
+  const changeLang = c => { setLang(c); setShowLang(false); };
+  const changeTheme = k => { setThemeKey(k); setShowTheme(false); };
+  const goTo = (s) => { setScreen(s); window.scrollTo(0,0); };
+        <button onClick={handleSMAnalyze} disabled={smLoading} className="w-full btn-outline py-3 text-sm tracking-[0.2em] mb-4">{smLoading ? "Анализ..." : "AI Анализ (Qwen)"}</button>
+        {smResult && <div className="glass p-4 mb-6"><div className="text-[10px] tracking-[0.3em] mb-2" style={{color:"var(--accent)"}}>AI ANALYSIS</div><p className="font-body text-sm" style={{color:"var(--text)"}}>{smResult.context}</p><p className="font-body text-sm mt-2" style={{color:"var(--text-muted)"}}>{smResult.hypotheses}</p><pre className="font-body text-xs mt-3 p-3" style={{background:"var(--bg)",borderRadius:"var(--radius)",color:"var(--text)"}}>{smResult.analysis}</pre><p className="font-body text-sm mt-3" style={{color:"var(--text)"}}>{smResult.conclusion}</p><div className="text-xs mt-2" style={{color:"var(--accent)"}}>Confidence: {smResult.confidence}%</div></div>}
+  const handleTest = async () => {
+    if(!claim.trim()){setError('Enter a claim.');return;}
+    if(!API_KEY){setError('API key not found');return;}
+    setScreen('processing');setError('');setScanningIndex(0);
+    const si = setInterval(()=>setScanningIndex(p=>p>=4?(clearInterval(si),4):p+1),800);
     try {
-      const inputBlob = await (await fetch(src)).blob();
-      const outBlob = await Promise.race([
-        removeBackground(inputBlob, { model: 'medium', output: { format: 'image/png', quality: 1 }, progress: (k, c, t) => { if (t) setBgProgress(Math.round((c / t) * 100)); } }),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('долго грузится модель — проверь интернет')), 180000))
-      ]);
-      const dataUrl = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('чтение результата')); r.readAsDataURL(outBlob); });
-      mutate(p => p.map(e => e.id === id ? { ...e, src: dataUrl, crop: undefined } : e));
-      toast('Фон удалён на устройстве', 'ok');
-    } catch (e) { toast('Ошибка: ' + (e && e.message ? e.message : e), 'err'); }
-    finally { setBusy(false); }
+      const r = await fetch(API_URL,{method:'POST',headers:{'Authorization':`Bearer ${API_KEY}`,'Content-Type':'application/json','HTTP-Referer':window.location.href,'X-Title':'Structural Microscope'},body:JSON.stringify({model:'deepseek/deepseek-chat',messages:[{role:'system',content:getPrompt(langName)},{role:'user',content:`Claim: "${claim}"`}],temperature:0.3})});
+      const d = await r.json();
+      if(d.error)throw new Error('API: '+d.error.message);
+      const raw = d.choices[0].message.content;
+      const s = raw.indexOf('{'), e = raw.lastIndexOf('}');
+      if(s===-1||e===-1)throw new Error('No JSON');
+      const p = JSON.parse(raw.slice(s,e+1));
+      const v = validate(p); if(v)throw new Error(v);
+      setResult(p);setScanningIndex(5);
+      const nh = [{claim,verdict:p.overall_verdict,color:p.verdict_color,date:new Date().toISOString()},...history];
+      setHistory(nh);localStorage.setItem('sm_history',JSON.stringify(nh));
+      setTimeout(()=>setScreen('results'),500);
+    } catch(err){setError(err.message);setScreen('input');}
   };
-  const removeBgSelected = () => { const el = elements.find(e => e.id === selectedId && e.type === 'image') || [...elements].reverse().find(e => e.type === 'image'); if (!el) { toast('Сначала добавь фото', 'err'); return; } removeBg(el.id, el.src); };
+  const handleDownload = async () => { if(!cardRef.current)return; setIsExporting(true); try{const c=await html2canvas(cardRef.current,{backgroundColor:'var(--bg-solid)',scale:2,useCORS:true});const lk=document.createElement('a');lk.download=`microscope-${Date.now()}.png`;lk.href=c.toDataURL('image/png');lk.click();}catch(e){console.error(e);} setIsExporting(false); };
+  const handleShare = async () => { if(!cardRef.current)return; setIsExporting(true); try{const c=await html2canvas(cardRef.current,{backgroundColor:'var(--bg-solid)',scale:2});c.toBlob(async b=>{const f=new File([b],'microscope-result.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Structural Microscope',text:result.overall_verdict});}else{handleDownload();} setIsExporting(false);});}catch(e){setIsExporting(false);} };
+  const clearHistory = () => { setHistory([]); localStorage.removeItem('sm_history'); };
+  const resetAll = () => { localStorage.clear(); supabase.auth.signOut(); window.location.reload(); };
 
-  const deleteSel = () => { if (!selectedId) return; mutate(p => p.filter(e => e.id !== selectedId)); setSelectedId(null); toast('Объект удалён — можно отменить', 'info'); };
-  const dupSel = () => { const el = elements.find(e => e.id === selectedId); if (!el) return; const id = uid(); mutate(p => [...p, { ...el, id, x: el.x + 30, y: el.y + 30 }]); setSelectedId(id); };
-  const layer = (dir) => { const i = elements.findIndex(e => e.id === selectedId); if (i < 0) return; mutate(p => { const n = [...p]; const [it] = n.splice(i, 1); n.splice(dir === 'up' ? Math.min(i + 1, n.length) : Math.max(i - 1, 0), 0, it); return n; }); };
+  const principleLabels = t.principleLabels || ['Identity','Non-Contradiction','Causality','Finality','Order'];
+  const cats = Object.keys(t.categories);
+  const giants = Object.keys(t.giants);
 
-  const ptr = () => { const pos = stageRef.current.getPointerPosition(); return { x: pos.x / scale, y: pos.y / scale }; };
-  const eraseAt = (p) => {
-    const before = elementsRef.current;
-    let next = before.filter(e => e.type !== 'draw' || !e.points.some((pt, i) => i % 2 === 0 && Math.hypot(pt - p.x, e.points[i + 1] - p.y) < brushSize + 8));
-    if (next.length === before.length) {
-      const shape = stageRef.current.getIntersection(stageRef.current.getPointerPosition());
-      if (shape) { const entry = Object.entries(nodeRefs.current).find(([, nd]) => nd === shape); if (entry) next = before.filter(e => e.id !== entry[0]); }
-    }
-    if (next.length !== before.length) setElements(next);
-  };
-  const onDown = (e) => {
-    if (tool === 'select') { if (e.target === e.target.getStage()) setSelectedId(null); return; }
-    const p = ptr();
-    if (tool === 'draw') { pushHist(); const id = uid(); drawingRef.current = id; setElements(prev => [...prev, { id, type: 'draw', points: [p.x, p.y], stroke: brushColor, strokeWidth: brushSize }]); }
-    if (tool === 'erase') { pushHist(); erasingRef.current = true; eraseAt(p); }
-  };
-  const onMove = () => { if (!stageRef.current) return; const p = ptr(); if (drawingRef.current) setElements(prev => prev.map(e => e.id === drawingRef.current ? { ...e, points: [...e.points, p.x, p.y] } : e)); if (erasingRef.current) eraseAt(p); };
-  const onUp = () => { drawingRef.current = null; erasingRef.current = false; };
-
-  const onTransformEnd = () => {
-    const node = nodeRefs.current[selectedId]; const el = elements.find(e => e.id === selectedId);
-    if (!node || !el) return; const sx = node.scaleX(), sy = node.scaleY(); pushHist();
-    if (el.type === 'image' || el.type === 'rect') { updateEl(el.id, { x: snapVal(node.x()), y: snapVal(node.y()), width: Math.max(10, node.width() * sx), height: Math.max(10, node.height() * sy), scaleX: 1, scaleY: 1, rotation: node.rotation() }); node.scaleX(1); node.scaleY(1); }
-    else if (el.type === 'text') { updateEl(el.id, { x: snapVal(node.x()), y: snapVal(node.y()), fontSize: Math.max(8, el.fontSize * sy), width: Math.max(40, node.width() * sx), scaleX: 1, scaleY: 1, rotation: node.rotation() }); node.scaleX(1); node.scaleY(1); }
-    else updateEl(el.id, { x: snapVal(node.x()), y: snapVal(node.y()), scaleX: sx, scaleY: sy, rotation: node.rotation() });
-  };
-
-  const exportPNG = () => {
-    setSelectedId(null);
-    setTimeout(() => {
-      const stage = stageRef.current; if (!stage) return;
-      stage.scale({ x: 1, y: 1 }); stage.width(format.w); stage.height(format.h);
-      const uri = stage.toDataURL({ pixelRatio: 2 });
-      stage.scale({ x: scale, y: scale }); stage.width(format.w * scale); stage.height(format.h * scale);
-      const a = document.createElement('a'); a.download = (docName || 'design') + '.png'; a.href = uri; document.body.appendChild(a); a.click(); a.remove();
-      toast('PNG ' + format.w * 2 + '×' + format.h * 2 + ' скачан', 'ok');
-    }, 120);
-  };
-  const openEditor = () => { setScreen('editor'); setTool('select'); setSelectedId(null); };
-  const applyTemplate = (t) => { if (t.pro && !pro) { setProOpen(true); return; } pushHist(); setElements(t.elements); setBg(t.bg); setFormat(t.format); setDocName(t.name); openEditor(); toast('Шаблон «' + t.name + '» загружен', 'ok'); };
-  const resetDoc = () => { pushHist(); setElements([]); setBg({ mode: 'solid', color: '#ffffff', from: '#ff2fb3', to: '#7b61ff' }); setSelectedId(null); setZoom(1); toast('Холст очищен — Undo вернёт', 'info'); };
-  const randomize = () => {
-    const pick = (a) => a[Math.floor(Math.random() * a.length)];
-    const pal = [['#e6007e', '#7b61ff'], ['#00c2d1', '#3b82f6'], ['#f59e0b', '#ef4444'], ['#12b76a', '#00c2d1'], ['#8b5cf6', '#ec4899']];
-    const [c1, c2] = pick(pal);
-    pushHist();
-    setBg({ mode: 'gradient', from: c1, to: c2 });
-    const els = [];
-    for (let i = 0; i < 4; i++) {
-      const kind = pick(['rect', 'circle', 'triangle']);
-      const size = 120 + Math.random() * 320;
-      const base = { id: uid(), type: kind, x: Math.random() * format.w, y: Math.random() * format.h, width: size, height: size, fill: pick([c1, c2, '#ffffff', '#17121f']), opacity: 0.35 + Math.random() * 0.5, rotation: Math.random() * 360, strokeWidth: 0, stroke: '#ffffff' };
-      els.push(kind === 'rect' ? { ...base, radius: Math.random() * 60 } : base);
-    }
-    els.push({ id: uid(), type: 'text', x: format.w * 0.1, y: format.h * 0.42, width: format.w * 0.8, text: pick(['BOLD IDEA', 'NEW DROP', 'STUDIO', 'MAKE IT']), fontSize: Math.round(format.w * 0.11), fill: '#ffffff', fontFamily: 'Unbounded', fontStyle: 'bold', align: 'center', opacity: 1 });
-    setElements(els); setScreen('editor'); setSelectedId(null); toast('Случайная композиция собрана', 'ok');
-  };
-  const doAuth = async (e) => { e.preventDefault(); setAuthErr(''); setAuthBusy(true); const fn = authMode === 'in' ? supabase.auth.signInWithPassword({ email, password }) : supabase.auth.signUp({ email, password }); const { error } = await fn; setAuthBusy(false); if (error) setAuthErr(error.message); else { setAuthOpen(false); toast(authMode === 'in' ? 'Вы вошли' : 'Аккаунт создан', 'ok'); } };
-
-  const FORMATS = [{ label: 'Пост IG', w: 1080, h: 1080 }, { label: 'Сторис', w: 1080, h: 1920 }, { label: 'YouTube', w: 1280, h: 720 }, { label: 'Shorts', w: 1080, h: 1920 }, { label: 'A4', w: 1240, h: 1754 }, { label: 'Баннер', w: 1500, h: 500 }];
-  const EFFECTS = [{ name: 'Нет', fx: {} }, { name: 'Моно', fx: { s: -1 } }, { name: 'Тёплый', fx: { b: .08, s: .3 } }, { name: 'Холодный', fx: { s: -.3, b: .05 } }, { name: 'Яркий', fx: { c: 25, s: .6 } }, { name: 'Мягкий', fx: { blur: 2, b: .06 } }, { name: 'Драма', fx: { c: 45, s: -.2 }, pro: true }, { name: 'Закат', fx: { b: .1, s: .5, blur: 1 }, pro: true }];
-  const BGS = [{ mode: 'solid', color: '#ffffff' }, { mode: 'solid', color: '#17121f' }, { mode: 'gradient', from: '#ff2fb3', to: '#7b61ff' }, { mode: 'gradient', from: '#ffb020', to: '#ff5e62' }, { mode: 'gradient', from: '#00c2d1', to: '#7b61ff' }, { mode: 'gradient', from: '#12b76a', to: '#00c2d1' }, { mode: 'gradient', from: '#f6f2f7', to: '#ffd7ea' }, { mode: 'gradient', from: '#17121f', to: '#e6007e' }];
-  const TEMPLATES = [
-    { name: 'MY BRAND', tag: 'Пост IG', bg: { mode: 'solid', color: '#f6f2f7' }, format: FORMATS[0], elements: [{ id: uid(), type: 'text', x: 140, y: 420, width: 800, text: 'MY BRAND', fontSize: 130, fill: '#e6007e', fontFamily: 'Unbounded', fontStyle: 'bold', align: 'center' }, { id: uid(), type: 'rect', x: 340, y: 620, width: 400, height: 14, radius: 7, fill: '#7b61ff', strokeWidth: 0 }] },
-    { name: 'Скидка 50%', tag: 'Сторис', bg: { mode: 'gradient', from: '#ff2fb3', to: '#7b61ff' }, format: FORMATS[1], elements: [{ id: uid(), type: 'text', x: 140, y: 700, width: 800, text: 'SALE', fontSize: 200, fill: '#ffffff', fontFamily: 'Unbounded', fontStyle: 'bold', align: 'center' }, { id: uid(), type: 'text', x: 140, y: 980, width: 800, text: '-50% до конца недели', fontSize: 60, fill: '#ffd7ea', fontFamily: 'Manrope', align: 'center' }] },
-    { name: 'Цитата дня', tag: 'Пост', bg: { mode: 'solid', color: '#17121f' }, format: FORMATS[0], elements: [{ id: uid(), type: 'text', x: 140, y: 400, width: 800, text: 'Делай просто.\nДелай красиво.', fontSize: 84, fill: '#ffffff', fontFamily: 'Unbounded', align: 'center' }, { id: uid(), type: 'circle', x: 540, y: 800, width: 120, height: 120, fill: '#e6007e', strokeWidth: 0 }] },
-    { name: 'Неон промо', tag: 'YouTube', bg: { mode: 'gradient', from: '#17121f', to: '#e6007e' }, format: FORMATS[2], elements: [{ id: uid(), type: 'text', x: 90, y: 260, width: 1100, text: 'НОВЫЙ ВЫПУСК', fontSize: 110, fill: '#00c2d1', fontFamily: 'Unbounded', fontStyle: 'bold', align: 'center' }] },
-    { name: 'Gold VIP', tag: 'PRO', pro: true, bg: { mode: 'solid', color: '#17121f' }, format: FORMATS[0], elements: [{ id: uid(), type: 'text', x: 140, y: 430, width: 800, text: 'VIP ACCESS', fontSize: 110, fill: '#ffb020', fontFamily: 'Unbounded', fontStyle: 'bold', align: 'center' }, { id: uid(), type: 'rect', x: 340, y: 620, width: 400, height: 14, radius: 7, fill: '#ffb020', strokeWidth: 0 }] },
-    { name: 'Cyber Story', tag: 'PRO', pro: true, bg: { mode: 'gradient', from: '#0f0c29', to: '#00c2d1' }, format: FORMATS[1], elements: [{ id: uid(), type: 'text', x: 140, y: 800, width: 800, text: 'CYBER\nMONDAY', fontSize: 150, fill: '#00c2d1', fontFamily: 'Unbounded', fontStyle: 'bold', align: 'center' }] }
-  ];
-  const TOOLS = [
-    { icon: 'scissors', title: 'Убрать фон', desc: 'Нейросеть на устройстве', act: () => pickImage((s, w, h) => addImage(s, w, h, true)) },
-    { icon: 'type', title: 'Текст', desc: 'Заголовки и подписи', act: () => { openEditor(); addText(); } },
-    { icon: 'eraser', title: 'Удаление', desc: 'Ластик по объектам', act: () => { openEditor(); setTool('erase'); } },
-    { icon: 'sparkles', title: 'ИИ Улучшить', desc: 'Автокоррекция цвета', act: () => pickImage((s, w, h) => { addImage(s, w, h, false, { c: 25, s: .6 }); toast('Эффект «Яркий» применён', 'ok'); }) },
-    { icon: 'image', title: 'Коллаж', desc: 'Сетка из 2–4 фото', act: makeCollage },
-    { icon: 'palette', title: 'Эффекты', desc: '8 пресетов обработки', act: () => pickImage((s, w, h) => addImage(s, w, h)) },
-    { icon: 'brush', title: 'Фристайл', desc: 'Кисть и скетч', act: () => { openEditor(); setTool('draw'); } },
-    { icon: 'wand', title: 'Корректор', desc: 'Экспозиция и цвет', act: () => pickImage((s, w, h) => addImage(s, w, h)) }
-  ];
-  const AGENTS = [
-    { icon: 'sparkles', title: 'ИИ Улучшить', desc: 'Контраст + насыщенность', act: TOOLS[3].act },
-    { icon: 'scissors', title: 'Убрать фон', desc: 'Прозрачный PNG', act: TOOLS[0].act },
-    { icon: 'palette', title: 'Ч/Б моно', desc: 'Чёрно-белый кадр', act: () => pickImage((s, w, h) => { addImage(s, w, h, false, { s: -1 }); toast('Ч/Б применён', 'ok'); }) },
-    { icon: 'wand', title: 'Тёплый тон', desc: 'Мягкая теплота', act: () => pickImage((s, w, h) => { addImage(s, w, h, false, { b: .08, s: .3 }); toast('Тёплый тон применён', 'ok'); }) }
-  ];
-  const VIDEO = [{ icon: 'video', title: 'Обложка YouTube', desc: '1280×720', act: () => { setFormat(FORMATS[2]); openEditor(); addText(); } }, { icon: 'video', title: 'Обложка Shorts', desc: '1080×1920', act: () => { setFormat(FORMATS[3]); openEditor(); addText(); } }, { icon: 'frame', title: 'Кадр из видео', desc: 'Загрузить ролик', act: pickAny }];
-  const APPS = [{ icon: 'image', title: 'Коллаж', desc: 'Мультисетка', act: makeCollage }, { icon: 'palette', title: 'Эффекты', desc: 'Пресеты', act: TOOLS[5].act }, { icon: 'wand', title: 'Корректор', desc: 'Ползунки', act: TOOLS[7].act }, { icon: 'grid', title: 'Фоны', desc: 'Градиенты', act: () => { openEditor(); setTool('bg'); } }, { icon: 'dice', title: 'Рандом', desc: 'Случайный дизайн', act: randomize }];
-  const DRAWC = [{ icon: 'brush', title: 'Фристайл', desc: 'Базовая кисть', act: TOOLS[6].act }, { icon: 'brush', title: 'Неон-кисть', desc: 'Циан, 14px', act: () => { setBrushColor('#00c2d1'); setBrushSize(14); openEditor(); setTool('draw'); } }, { icon: 'brush', title: 'Скетч', desc: 'Графит, 4px', act: () => { setBrushColor('#17121f'); setBrushSize(4); openEditor(); setTool('draw'); } }];
-  const SEARCH_INDEX = [
-    ...TOOLS.map(t => ({ title: t.title, kind: 'Инструмент', act: t.act })),
-    ...TEMPLATES.map(t => ({ title: t.name, kind: t.pro ? 'Шаблон PRO' : 'Шаблон', act: () => applyTemplate(t) })),
-    ...APPS.map(t => ({ title: t.title, kind: 'Приложение', act: t.act })),
-    ...AGENTS.map(t => ({ title: t.title, kind: 'Agent', act: t.act })),
-    ...VIDEO.map(t => ({ title: t.title, kind: 'Видео', act: t.act })),
-    ...DRAWC.map(t => ({ title: t.title, kind: 'Рисование', act: t.act })),
-    ...BGS.map((b, i) => ({ title: 'Фон ' + (i + 1), kind: 'Фон', act: () => { pushHist(); setBg(b); openEditor(); setTool('bg'); } })),
-    ...FORMATS.map(f => ({ title: f.label, kind: 'Формат', act: () => { pushHist(); setFormat(f); openEditor(); setTool('format'); } })),
-    ...Object.entries(THEMES).map(([k, v]) => ({ title: v.name, kind: 'Тема', act: () => { setTheme(k); toast('Тема: ' + v.name, 'ok'); } }))
-  ];
-    const selectedEl = elements.find(e => e.id === selectedId);
-  const bgStyle = (b) => b.mode === 'gradient' ? { background: `linear-gradient(135deg,${b.from},${b.to})` } : { background: b.color };
-  const ThemePicker = () => (
-    <div className="themes" title="Тема интерфейса">
-      {Object.entries(THEMES).map(([k, v]) => (
-        <button key={k} className={'themedot' + (theme === k ? ' on' : '')} title={v.name} onClick={() => { setTheme(k); toast('Тема: ' + v.name, 'ok'); }} style={{ background: `linear-gradient(135deg,${v.dot[0]},${v.dot[1]})` }} />
-      ))}
-    </div>
-  );
-  const Grid = ({ items }) => (
-    <div className="tools">{items.map((t, i) => (
-      <button key={t.title} className="tool" style={{ animationDelay: `${i * 0.04}s` }} onClick={t.act}>
-        <span className="ic"><Icon n={t.icon} s={21} /></span>
-        <b>{t.title}</b><span>{t.desc}</span>
-      </button>))}
-    </div>
-  );
-  const TplGrid = () => (
-    <div className="tpls">{TEMPLATES.map((t, i) => (
-      <div key={t.name} className="tpl" style={{ animationDelay: `${i * 0.05}s` }} onClick={() => applyTemplate(t)}>
-        <div className="prev" style={bgStyle(t.bg)}>
-          <span style={{ fontFamily: 'Unbounded', fontWeight: 900, fontSize: 22, color: t.bg.mode === 'solid' && t.bg.color === '#17121f' ? '#fff' : '#e6007e', textAlign: 'center', padding: '0 10px' }}>{t.name}</span>
+  if(!session){
+    return <div className="flex items-center justify-center p-6" style={{minHeight:'100vh'}}>
+      <div className="glass p-8 sm:p-10 max-w-md w-full animate-fade-up">
+        <div style={{textAlign:'center',marginBottom:'24px'}}><Logo size={64}/></div>
+        <h1 className="font-display text-2xl text-center mb-2" style={{color:'var(--text)'}}>{t.appName}</h1>
+        <p className="font-body text-center text-sm mb-8" style={{color:'var(--text-muted)'}}>{authScreen==='login'?a.signIn:a.createAccount}</p>
+        {authScreen==='register'?(<>
+          <InputField label={a.email} type="email" value={email} onChange={e=>setEmail(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handleRegister()} placeholder="you@example.com"/>
+          <InputField label={a.password} type="password" value={password} onChange={e=>setPassword(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handleRegister()}/>
+          {authError&&<p className="text-sm mb-4 text-center" style={{color:'var(--danger)'}}>{authError}</p>}
+          {authSuccess&&<p className="text-sm mb-4 text-center" style={{color:'var(--success)'}}>{authSuccess}</p>}
+          <button onClick={handleRegister} className="w-full btn-luxury py-3 text-sm tracking-[0.2em] mb-4">{a.createAccount}</button>
+          <p className="text-center text-xs" style={{color:'var(--text-muted)'}}>{a.hasAccount} <button onClick={()=>{setAuthScreen('login');setAuthError('');setAuthSuccess('');}} className="underline" style={{color:'var(--accent)'}}>{a.signIn}</button></p>
+        </>):(<>
+          <InputField label={a.email} type="email" value={email} onChange={e=>setEmail(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handleLogin()} placeholder="you@example.com"/>
+          <InputField label={a.password} type="password" value={password} onChange={e=>setPassword(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handleLogin()}/>
+          {authError&&<p className="text-sm mb-4 text-center" style={{color:'var(--danger)'}}>{authError}</p>}
+          {authSuccess&&<p className="text-sm mb-4 text-center" style={{color:'var(--success)'}}>{authSuccess}</p>}
+          <button onClick={handleLogin} className="w-full btn-luxury py-3 text-sm tracking-[0.2em] mb-4">{a.signIn}</button>
+          <p className="text-center text-xs" style={{color:'var(--text-muted)'}}>{a.noAccount} <button onClick={()=>{setAuthScreen('register');setAuthError('');setAuthSuccess('');}} className="underline" style={{color:'var(--accent)'}}>{a.register}</button></p>
+        </>)}
+        <div className="flex justify-center gap-2 mt-6 pt-6" style={{borderTop:'1px solid var(--glass-border)'}}>
+          <button onClick={()=>setShowLang(true)} className="btn-outline px-3 py-1 text-[10px] tracking-wider">{langName.toUpperCase()}</button>
+          <button onClick={()=>setShowTheme(true)} className="btn-outline px-3 py-1 text-[10px] tracking-wider">◐ DESIGN</button>
         </div>
-        <div className="meta">{t.name}{t.pro && !pro ? <span className="protag"><Icon n="lock" s={12} />PRO</span> : <small>{t.tag}</small>}</div>
-      </div>))}
-    </div>
-  );
-
-  const renderHome = () => (
-    <>
-      <div className="nav"><div className="navin">
-        <h1 className="logo"><span className="logomark"><Icon n="layers" s={17} /></span>Редактор</h1>
-        <div className="spacer" />
-        <ThemePicker />
-        <button className="iconbtn" onClick={() => setSearchOpen(true)} title="Поиск"><Icon n="search" /></button>
-        <button className="iconbtn" onClick={() => setAuthOpen(true)} title="Аккаунт"><Icon n="user" /></button>
-        <button className="btn sm" onClick={() => setProOpen(true)}><Icon n="crown" s={14} />{pro ? 'PRO' : 'Try PRO'}</button>
-      </div></div>
-      <div className="home">
-        <div className="hero">
-          <h2>Дизайн, который<br />собирается за минуту</h2>
-          <p>Холст, фото, текст и нейросетевое удаление фона прямо на устройстве. Без ключей, без лимитов, без загрузки на чужие серверы.</p>
-          <div className="herobtns">
-            <button className="btn" onClick={pickAny}><Icon n="plus" s={16} />Начать с фото или видео</button>
-            <button className="btn sec" onClick={randomize}><Icon n="dice" s={16} />Случайный дизайн</button>
-            <button className="btn sec" onClick={() => { openEditor(); }}><Icon n="doc" s={16} />Пустой холст</button>
-          </div>
-        </div>
-        <div className="seg">
-          {['Фото', 'Видео', 'Agents', 'Шаблоны', 'Приложения', 'Рисовать'].map(t => (
-            <button key={t} className={'segbtn' + (tab === t ? ' on' : '')} onClick={() => setTab(t)}>{t === 'Agents' && <Icon n="sparkles" s={14} />}{t}</button>))}
-        </div>
-        {tab === 'Фото' && <>
-          <div className="h2">Инструменты <small>8 действий</small></div><Grid items={TOOLS} />
-          <div className="h2">Шаблоны <small>готовые макеты</small></div><TplGrid />
-          <div className="h2">Популярные фоны</div>
-          <div className="bgs">{BGS.map((b, i) => <div key={i} className="bgsw" style={bgStyle(b)} onClick={() => { pushHist(); setBg(b); openEditor(); setTool('bg'); }} />)}</div>
-        </>}
-        {tab === 'Видео' && <><div className="h2">Видео и обложки</div><Grid items={VIDEO} /></>}
-        {tab === 'Agents' && <><div className="h2">AI-агенты <small>обработка в один клик</small></div><Grid items={AGENTS} /></>}
-        {tab === 'Шаблоны' && <><div className="h2">Все шаблоны</div><TplGrid /></>}
-        {tab === 'Приложения' && <><div className="h2">Приложения</div><Grid items={APPS} /></>}
-        {tab === 'Рисовать' && <><div className="h2">Кисти</div><Grid items={DRAWC} /></>}
       </div>
-      <button className="btn cta" onClick={pickAny}><Icon n="plus" s={17} />Начни с фото или видео</button>
-    </>
-  );
+      {showLang&&<LangModal cur={lang} on={changeLang} off={()=>setShowLang(false)} t={t}/>}
+      {showTheme&&<ThemeModal cur={themeKey} on={changeTheme} off={()=>setShowTheme(false)} t={t}/>}
+    </div>;
+  }
 
-  const renderModals = () => (<>
-    {proOpen && <div className="modal" onClick={() => setProOpen(false)}><div className="card" onClick={e => e.stopPropagation()}>
-      <h3>PRO-доступ</h3>
-      <div className="unlock"><Icon n="check" s={15} />Шаблоны Gold VIP и Cyber Story</div>
-      <div className="unlock"><Icon n="check" s={15} />Эффекты «Драма» и «Закат»</div>
-      <div className="unlock"><Icon n="check" s={15} />Экспорт без ограничений</div>
-      <div className="plan"><div><b>Месяц</b><div style={{ color: 'var(--mut)', fontSize: 12 }}>Отмена в любой момент</div></div><span>299 ₽</span></div>
-      <div className="plan"><div><b>Год</b><div style={{ color: 'var(--mut)', fontSize: 12 }}>Выгоднее на 40%</div></div><span>2 190 ₽</span></div>
-      <button className="btn full" onClick={() => { setPro(true); setProOpen(false); toast('PRO активирован: 2 шаблона и 2 эффекта открыты', 'ok'); }}><Icon n="crown" s={15} />{pro ? 'PRO уже активен' : 'Активировать демо-PRO'}</button>
+  const navButtons = [
+    {key:'library',label:t.navLibrary,icon:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',action:()=>goTo('welcome')},
+    {key:'diagnostics',label:t.navDiagnostics,icon:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>',action:()=>goTo('input')},
+    {key:'search',label:t.navSearch,icon:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>',action:()=>goTo('input')},
+    {key:'account',label:a.account,icon:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',action:()=>setShowSettings(true)}
+  ];
+
+  return <>
+    <header className="app-header"><div className="flex items-center gap-3"><Logo size={22}/><div className="font-display text-xs tracking-[0.2em]" style={{color:'var(--text)'}}>{t.appName.toUpperCase()}</div></div><div className="flex gap-2"><button onClick={()=>setShowTheme(true)} className="btn-outline px-3 py-2 text-[10px] tracking-wider">◐</button><button onClick={()=>setShowLang(true)} className="btn-outline px-3 py-2 text-[10px] tracking-wider">{langName.toUpperCase()}</button></div></header>
+    <nav className="app-nav">{navButtons.map(i=><button key={i.key} onClick={i.action}><span dangerouslySetInnerHTML={{__html:i.icon}}/><span>{i.label}</span></button>)}</nav>
+    {showLang&&<LangModal cur={lang} on={changeLang} off={()=>setShowLang(false)} t={t}/>}
+    {showTheme&&<ThemeModal cur={themeKey} on={changeTheme} off={()=>setShowTheme(false)} t={t}/>}
+    {showSettings&&<SettingsModal user={session} onClose={()=>setShowSettings(false)} onLogout={handleLogout} onClearHistory={clearHistory} onResetAll={resetAll} onThemeChange={changeTheme} onLangChange={changeLang} themeKey={themeKey} lang={lang} a={a} t={t}/>}
+    {showPhilosophy&&<PhilosophyModal off={()=>setShowPhilosophy(false)} t={t}/>}
+    {activePrinciple&&<PrinModal p={activePrinciple} off={()=>setActivePrinciple(null)} t={t}/>}
+    {activeCat&&<CatModal cat={activeCat} off={()=>setActiveCat(null)} t={t}/>}
+    {activeGiant&&<GiantModal giant={activeGiant} off={()=>setActiveGiant(null)} t={t}/>}
+    <main>
+    {screen==='welcome'&&<div className="flex items-center justify-center p-6" style={{minHeight:'calc(100vh - 152px)'}}><div className="glass p-10 max-w-2xl w-full text-center animate-fade-up"><div style={{margin:'0 auto 24px'}}><Logo size={88}/></div><div className="text-[10px] tracking-[0.3em] mb-4" style={{color:'var(--text-muted)'}}>{t.subtitle.toUpperCase()} · {t.version}</div><h1 className="font-display mb-6" style={{color:'var(--text)',fontSize:'clamp(2rem,5vw,3.5rem)',letterSpacing:'0.05em',lineHeight:1.1}}>{t.appName}</h1><p className="font-body text-lg leading-relaxed mb-8" style={{color:'var(--text-muted)'}}>{t.welcomeText}</p><button onClick={()=>goTo('input')} className="btn-luxury px-12 py-4 text-sm tracking-[0.2em] mb-4">{t.enter}</button><br/><button onClick={()=>setShowPhilosophy(true)} className="btn-outline px-8 py-3 text-xs tracking-[0.2em]">◉ {t.philosophyLabel}</button></div></div>}
+    {screen==='input'&&<div className="p-6"><div className="max-w-3xl mx-auto">
+      <button onClick={()=>goTo('welcome')} className="btn-outline px-4 py-2 text-xs tracking-wider mb-6">← {t.navLibrary.toUpperCase()}</button>
+      <div className="glass p-6 mb-6 animate-fade-up"><h2 className="font-display text-2xl mb-4" style={{color:'var(--text)'}}>{t.diagnostic}</h2><textarea value={claim} onChange={e=>setClaim(e.target.value)} placeholder={t.placeholder} className="w-full h-32 p-4 focus:outline-none font-body text-lg resize-none" style={{background:'transparent',border:'1px solid var(--glass-border)',color:'var(--text)',borderRadius:'var(--radius)'}}/></div>
+      {error&&<div className="p-4 mb-6 text-sm" style={{background:'var(--danger)20',border:'1px solid var(--danger)',color:'var(--danger)',borderRadius:'var(--radius)'}}>ERROR: {error}</div>}
+        <button onClick={handleSMAnalyze} disabled={smLoading} className="w-full btn-outline py-3 text-sm tracking-[0.2em] mb-4">{smLoading ? "Анализ..." : "AI Анализ (Qwen)"}</button>
+        {smResult && <div className="glass p-4 mb-6"><div className="text-[10px] tracking-[0.3em] mb-2" style={{color:"var(--accent)"}}>AI ANALYSIS</div><p className="font-body text-sm" style={{color:"var(--text)"}}>{smResult.context}</p><p className="font-body text-sm mt-2" style={{color:"var(--text-muted)"}}>{smResult.hypotheses}</p><pre className="font-body text-xs mt-3 p-3" style={{background:"var(--bg)",borderRadius:"var(--radius)",color:"var(--text)"}}>{smResult.analysis}</pre><p className="font-body text-sm mt-3" style={{color:"var(--text)"}}>{smResult.conclusion}</p><div className="text-xs mt-2" style={{color:"var(--accent)"}}>Confidence: {smResult.confidence}%</div></div>}
+      <button onClick={handleTest} className="w-full btn-luxury py-4 text-sm tracking-[0.2em] mb-8 animate-fade-up">{t.runDiagnostic}</button>
+      <div className="text-[10px] tracking-[0.3em] mb-4" style={{color:'var(--text-muted)'}}>{t.fundamentalsLabel}</div>
+      <div className="space-y-3 mb-8">{PK.map((k,idx)=><button key={k} onClick={()=>setActivePrinciple(k)} className="glass w-full p-5 flex items-center justify-between animate-fade-up" style={{animationDelay:`${idx*0.08}s`}}><div className="flex items-center gap-4"><div className="w-10 h-10 flex items-center justify-center font-display text-lg" style={{color:'var(--accent)',border:'1px solid var(--glass-border)',borderRadius:'var(--radius)'}}>{String(idx+1).padStart(2,'0')}</div><div className="text-left"><div className="font-display text-base" style={{color:'var(--text)'}}>{principleLabels[idx]}</div></div></div><div className="text-2xl" style={{color:'var(--accent)'}}>›</div></button>)}</div>
+      <div className="text-[10px] tracking-[0.3em] mb-4" style={{color:'var(--text-muted)'}}>{t.categoriesLabel}</div>
+      <div className="grid grid-cols-2 gap-3 mb-8">{cats.map((c,i)=><button key={c} onClick={()=>setActiveCat(c)} className="glass p-4 text-left animate-fade-up" style={{animationDelay:`${i*0.05}s`}}><div className="font-display text-base" style={{color:'var(--text)',textTransform:'uppercase',letterSpacing:'0.05em'}}>{t.categories[c]}</div><div className="font-body text-sm mt-2" style={{color:'var(--text-muted)',lineHeight:1.5}}>{t.categoryDesc[c]}</div></button>)}</div>
+      <div className="text-[10px] tracking-[0.3em] mb-4" style={{color:'var(--text-muted)'}}>{t.giantsLabel}</div>
+      <div className="space-y-3">{giants.map((g,i)=><button key={g} onClick={()=>setActiveGiant(g)} className="glass w-full p-5 flex items-center justify-between animate-fade-up" style={{animationDelay:`${i*0.05}s`}}><div className="flex items-center gap-4"><div className="w-12 h-12 flex items-center justify-center font-display text-xl" style={{color:'var(--accent)',border:'1px solid var(--glass-border)',borderRadius:'50%'}}>{t.giants[g].charAt(0)}</div><div className="text-left"><div className="font-display text-base" style={{color:'var(--text)'}}>{t.giants[g]}</div><div className="font-body text-xs mt-1" style={{color:'var(--text-muted)',fontStyle:'italic'}}>"{t.giantAxioms[g].slice(0,60)}..."</div></div></div><div className="text-2xl" style={{color:'var(--accent)'}}>›</div></button>)}</div>
     </div></div>}
-    {searchOpen && <div className="modal" onClick={() => setSearchOpen(false)}><div className="card" onClick={e => e.stopPropagation()}>
-      <h3>Поиск по всему</h3>
-      <input className="txt" autoFocus placeholder="Инструмент, шаблон, фон, формат, тема..." value={query} onChange={e => setQuery(e.target.value)} />
-      <div className="chips" style={{ marginTop: 12 }}>
-        {SEARCH_INDEX.filter(x => x.title.toLowerCase().includes(query.toLowerCase())).map((x, i) => (
-          <button key={x.title + i} className="chip" onClick={() => { setSearchOpen(false); setQuery(''); x.act(); }}>{x.title}<small>{x.kind}</small></button>))}
-      </div>
-      {SEARCH_INDEX.filter(x => x.title.toLowerCase().includes(query.toLowerCase())).length === 0 && <div className="empty">Ничего не найдено. Попробуй «фон», «шаблон» или «тема».</div>}
-    </div></div>}
-    {authOpen && <div className="modal" onClick={() => setAuthOpen(false)}><div className="card" onClick={e => e.stopPropagation()}>
-      <h3>{authMode === 'in' ? 'Вход в аккаунт' : 'Регистрация'}</h3>
-      <p style={{ color: 'var(--mut)', fontSize: 12.5, marginTop: -6 }}>С аккаунтом проекты сохраняются в облако. Без него — черновик на устройстве.</p>
-      <form onSubmit={doAuth} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <input className="txt" type="email" required placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} />
-        <input className="txt" type="password" required placeholder="Пароль" value={password} onChange={e => setPassword(e.target.value)} />
-        <button className="btn full" disabled={authBusy}>{authBusy ? 'Подождите...' : authMode === 'in' ? 'Войти' : 'Создать аккаунт'}</button>
-      </form>
-      {authErr && <p style={{ color: 'var(--danger)', fontSize: 12.5 }}>{authErr}</p>}
-      <button className="btn sec full" style={{ marginTop: 10 }} onClick={() => setAuthMode(authMode === 'in' ? 'up' : 'in')}>{authMode === 'in' ? 'Нет аккаунта? Создать' : 'Уже есть? Войти'}</button>
-      {user && <button className="btn sec full" style={{ marginTop: 8 }} onClick={async () => { await supabase.auth.signOut(); setAuthOpen(false); toast('Вы вышли', 'info'); }}>Выйти из {user.email}</button>}
-    </div></div>}
-  </>);
-
-  const Slider = ({ label, min, max, step, value, onChange, suffix }) => (
-    <div className="row"><span className="lbl">{label}</span>
-      <input type="range" min={min} max={max} step={step || 1} value={value} onChange={e => onChange(+e.target.value)} />
-      <span className="val">{Math.round(value * 100) / 100}{suffix || ''}</span>
-    </div>
-  );
-  const Toggle = ({ label, on, set }) => (<div className="toggle"><span>{label}</span><button className={'sw' + (on ? ' on' : '')} onClick={() => set(!on)} /></div>);
-
-  const renderRail = () => (
-    <div className="rail">
-      <div className="railsec">
-        <p className="railtitle"><Icon n="doc" s={13} />Документ</p>
-        <div className="chips">{FORMATS.map(f => <button key={f.label} className={'chip' + (format.label === f.label ? ' on' : '')} onClick={() => { pushHist(); setFormat(f); }}>{f.label}</button>)}</div>
-        <Slider label="Масштаб" min={0.25} max={3} step={0.05} value={zoom} onChange={setZoom} suffix="×" />
-        <Toggle label="Сетка" on={gridOn} set={setGridOn} />
-        <Slider label="Шаг сетки" min={20} max={200} step={10} value={gridSize} onChange={setGridSize} suffix="px" />
-        <Toggle label="Прилипание" on={snap} set={setSnap} />
-      </div>
-      <div className="railsec">
-        <p className="railtitle"><Icon n="palette" s={13} />Фон холста</p>
-        <div className="chips" style={{ marginBottom: 8 }}>
-          <button className={'chip' + (bg.mode === 'solid' ? ' on' : '')} onClick={() => { pushHist(); setBg({ ...bg, mode: 'solid' }); }}>Сплошной</button>
-          <button className={'chip' + (bg.mode === 'gradient' ? ' on' : '')} onClick={() => { pushHist(); setBg({ ...bg, mode: 'gradient' }); }}>Градиент</button>
-        </div>
-        {bg.mode === 'solid'
-          ? <div className="row"><span className="lbl">Цвет</span><input type="color" value={bg.color} onChange={e => { pushHist(); setBg({ ...bg, color: e.target.value }); }} /></div>
-          : <div className="row"><span className="lbl">Переход</span><input type="color" value={bg.from} onChange={e => { pushHist(); setBg({ ...bg, from: e.target.value }); }} /><input type="color" value={bg.to} onChange={e => { pushHist(); setBg({ ...bg, to: e.target.value }); }} /></div>}
-        <div className="bgs" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>{BGS.map((b, i) => <div key={i} className="bgsw" style={{ ...bgStyle(b), height: 40 }} onClick={() => { pushHist(); setBg(b); }} />)}</div>
-      </div>
-      {(tool === 'draw' || tool === 'erase') && <div className="railsec">
-        <p className="railtitle"><Icon n={tool === 'draw' ? 'brush' : 'eraser'} s={13} />{tool === 'draw' ? 'Кисть' : 'Ластик'}</p>
-        {tool === 'erase' && <div className="empty" style={{ padding: '4px 0 8px', textAlign: 'left' }}>Води по холсту — стирает штрихи и удаляет объекты.</div>}
-        <div className="row"><span className="lbl">Цвет</span><input type="color" value={brushColor} onChange={e => setBrushColor(e.target.value)} /></div>
-        <Slider label="Размер" min={2} max={60} value={brushSize} onChange={setBrushSize} suffix="px" />
-      </div>}
-      {tool === 'shapes' && <div className="railsec">
-        <p className="railtitle"><Icon n="shapes" s={13} />Добавить фигуру</p>
-        <div className="chips">
-          <button className="chip" onClick={() => addShape('rect')}>Квадрат</button>
-          <button className="chip" onClick={() => addShape('circle')}>Круг</button>
-          <button className="chip" onClick={() => addShape('triangle')}>Треугольник</button>
-          <button className="chip" onClick={() => addShape('line')}>Линия</button>
-        </div>
-      </div>}
-      <div className="railsec">
-        <p className="railtitle"><Icon n="sliders" s={13} />{selectedEl ? 'Свойства объекта' : 'Объект не выбран'}</p>
-        {!selectedEl && <div className="empty" style={{ textAlign: 'left', padding: '2px 0 6px' }}>Кликни по объекту на холсте — здесь появятся его настройки.</div>}
-        {selectedEl && <>
-          <div className="row">
-            <span className="lbl">Позиция</span>
-            <input className="num" type="number" value={Math.round(selectedEl.x)} onChange={e => updateEl(selectedEl.id, { x: +e.target.value })} />
-            <input className="num" type="number" value={Math.round(selectedEl.y)} onChange={e => updateEl(selectedEl.id, { y: +e.target.value })} />
-          </div>
-          {selectedEl.width != null && <div className="row">
-            <span className="lbl">Размер</span>
-            <input className="num" type="number" value={Math.round(selectedEl.width)} onChange={e => updateEl(selectedEl.id, { width: Math.max(5, +e.target.value) })} />
-            {selectedEl.type !== 'text' && <input className="num" type="number" value={Math.round(selectedEl.height)} onChange={e => updateEl(selectedEl.id, { height: Math.max(5, +e.target.value) })} />}
-          </div>}
-          <Slider label="Поворот" min={0} max={360} value={selectedEl.rotation || 0} onChange={v => updateEl(selectedEl.id, { rotation: v })} suffix="°" />
-          <Slider label="Прозрачн." min={0} max={1} step={0.05} value={selectedEl.opacity == null ? 1 : selectedEl.opacity} onChange={v => updateEl(selectedEl.id, { opacity: v })} />
-          {selectedEl.type === 'rect' && <Slider label="Скругление" min={0} max={200} value={selectedEl.radius || 0} onChange={v => updateEl(selectedEl.id, { radius: v })} suffix="px" />}
-          {(selectedEl.type === 'rect' || selectedEl.type === 'circle' || selectedEl.type === 'triangle') && <>
-            <div className="row"><span className="lbl">Заливка</span><input type="color" value={selectedEl.fill} onChange={e => updateEl(selectedEl.id, { fill: e.target.value })} /></div>
-            <div className="row"><span className="lbl">Обводка</span><input type="color" value={selectedEl.stroke || '#17121f'} onChange={e => updateEl(selectedEl.id, { stroke: e.target.value })} /></div>
-            <Slider label="Толщина" min={0} max={40} value={selectedEl.strokeWidth || 0} onChange={v => updateEl(selectedEl.id, { strokeWidth: v })} suffix="px" />
-          </>}
-          {selectedEl.type === 'text' && <>
-            <textarea className="txt" rows="2" value={selectedEl.text} onChange={e => updateEl(selectedEl.id, { text: e.target.value })} />
-            <Slider label="Кегль" min={10} max={280} value={selectedEl.fontSize} onChange={v => updateEl(selectedEl.id, { fontSize: v })} suffix="px" />
-            <div className="row"><span className="lbl">Цвет</span><input type="color" value={selectedEl.fill} onChange={e => updateEl(selectedEl.id, { fill: e.target.value })} /></div>
-            <div className="chips">{['Unbounded', 'Manrope', 'Georgia', 'Courier New'].map(f => <button key={f} className={'chip' + (selectedEl.fontFamily === f ? ' on' : '')} onClick={() => updateEl(selectedEl.id, { fontFamily: f })}>{f}</button>)}</div>
-            <div className="chips" style={{ marginTop: 6 }}>
-              <button className={'chip' + (selectedEl.fontStyle === 'bold' ? ' on' : '')} onClick={() => updateEl(selectedEl.id, { fontStyle: selectedEl.fontStyle === 'bold' ? 'normal' : 'bold' })}>Жирный</button>
-              {['left', 'center', 'right'].map(a => <button key={a} className={'chip' + (selectedEl.align === a ? ' on' : '')} onClick={() => updateEl(selectedEl.id, { align: a })}>{a === 'left' ? 'Лево' : a === 'center' ? 'Центр' : 'Право'}</button>)}
-            </div>
-          </>}
-          {selectedEl.type === 'image' && <>
-            <button className="btn full sm" onClick={removeBgSelected} style={{ marginBottom: 8 }}><Icon n="scissors" s={14} />Убрать фон</button>
-            <div className="chips">{EFFECTS.map(f => <button key={f.name} className="chip" onClick={() => { if (f.pro && !pro) { setProOpen(true); return; } updateEl(selectedEl.id, { fx: f.fx }); }}>{f.name}{f.pro && !pro && <Icon n="lock" s={11} />}</button>)}</div>
-            <Slider label="Яркость" min={-1} max={1} step={0.05} value={(selectedEl.fx || {}).b || 0} onChange={v => updateEl(selectedEl.id, { fx: { ...selectedEl.fx, b: v } })} />
-            <Slider label="Контраст" min={-100} max={100} value={(selectedEl.fx || {}).c || 0} onChange={v => updateEl(selectedEl.id, { fx: { ...selectedEl.fx, c: v } })} />
-            <Slider label="Насыщ." min={-2} max={2} step={0.1} value={(selectedEl.fx || {}).s || 0} onChange={v => updateEl(selectedEl.id, { fx: { ...selectedEl.fx, s: v } })} />
-            <Slider label="Размытие" min={0} max={20} value={(selectedEl.fx || {}).blur || 0} onChange={v => updateEl(selectedEl.id, { fx: { ...selectedEl.fx, blur: v } })} />
-          </>}
-        </>}
-      </div>
-      <div className="railsec">
-        <p className="railtitle"><Icon n="wand" s={13} />Действия</p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-          <button className="btn sec sm full" onClick={randomize}><Icon n="dice" s={14} />Случайный дизайн</button>
-          <button className="btn sec sm full" onClick={resetDoc}><Icon n="reset" s={14} />Очистить холст</button>
-          <button className="btn sm full" onClick={exportPNG}><Icon n="download" s={14} />Экспорт PNG ×2</button>
-        </div>
-      </div>
-    </div>
-  );
-
-  const renderEditor = () => (
-    <div className="ed">
-      <div className="edtop">
-        <button className="iconbtn" onClick={() => setScreen('home')} title="На главную"><Icon n="back" /></button>
-        <button className="iconbtn" onClick={undo} disabled={!undoStack.length} title="Отменить"><Icon n="undo" /></button>
-        <button className="iconbtn" onClick={redo} disabled={!redoStack.length} title="Повторить"><Icon n="redo" /></button>
-        <input className="docname" value={docName} onChange={e => setDocName(e.target.value)} />
-        <div className="spacer" />
-        <span className="status"><span className="dot" style={{ background: saveStatus.includes('Ошибка') ? 'var(--danger)' : 'var(--ok)' }} />{saveStatus || 'Готово'}</span>
-        <ThemePicker />
-        <button className={'iconbtn' + (pro ? ' on' : '')} onClick={() => setProOpen(true)} title="PRO"><Icon n="crown" /></button>
-        <button className="iconbtn" onClick={() => setAuthOpen(true)} title="Аккаунт"><Icon n="user" /></button>
-        <button className="btn sm" onClick={exportPNG}><Icon n="download" s={15} />Скачать</button>
-      </div>
-      <div className="edbody">
-        <div className="canvasWrap"><div className="canvasInner" ref={containerRef}>
-          <Stage ref={stageRef} width={format.w * scale} height={format.h * scale} scaleX={scale} scaleY={scale}
-            onMouseDown={onDown} onTouchStart={onDown} onMouseMove={onMove} onTouchMove={onMove} onMouseUp={onUp} onTouchEnd={onUp}
-            style={{ background: '#fff', boxShadow: 'var(--shadow)', borderRadius: 2 }}>
-            <Layer>
-              {bg.mode === 'gradient'
-                ? <Rect x={0} y={0} width={format.w} height={format.h} listening={false} fillLinearGradientStartPoint={{ x: 0, y: 0 }} fillLinearGradientEndPoint={{ x: format.w, y: format.h }} fillLinearGradientColorStops={[0, bg.from, 1, bg.to]} />
-                : <Rect x={0} y={0} width={format.w} height={format.h} listening={false} fill={bg.color} />}
-              {elements.map(el => <NodeView key={el.id} el={el} selected={el.id === selectedId} tool={tool} accent={accent} register={register} onSelect={() => { setSelectedId(el.id); setTool('select'); }} onChange={(p) => updateEl(el.id, { x: snapVal(p.x), y: snapVal(p.y) })} />)}
-              {gridOn && <>
-                {Array.from({ length: Math.floor(format.w / gridSize) + 1 }, (_, i) => <Line key={'v' + i} points={[i * gridSize, 0, i * gridSize, format.h]} stroke={accent} opacity={0.16} strokeWidth={1} listening={false} />)}
-                {Array.from({ length: Math.floor(format.h / gridSize) + 1 }, (_, i) => <Line key={'h' + i} points={[0, i * gridSize, format.w, i * gridSize]} stroke={accent} opacity={0.16} strokeWidth={1} listening={false} />)}
-              </>}
-              <Transformer ref={trRef} onTransformEnd={onTransformEnd} rotateEnabled borderStroke={accent} anchorStroke={accent} anchorFill={T.vars['--surface']} anchorSize={9} anchorCornerRadius={3} boundBoxFunc={(o, n) => (n.width < 10 || n.height < 10 ? o : n)} />
-            </Layer>
-          </Stage>
-        </div></div>
-        {selectedEl && <div className="float">
-          <button className="iconbtn" onClick={dupSel} title="Дублировать"><Icon n="copy" s={16} /></button>
-          <button className="iconbtn" onClick={() => layer('up')} title="Выше"><Icon n="up" s={16} /></button>
-          <button className="iconbtn" onClick={() => layer('down')} title="Ниже"><Icon n="down" s={16} /></button>
-          <button className="iconbtn" onClick={deleteSel} title="Удалить" style={{ color: 'var(--danger)' }}><Icon n="trash" s={16} /></button>
-        </div>}
-        {renderRail()}
-      </div>
-      <div className="edbar">
-        <button className={'edtool' + (tool === 'select' ? ' on' : '')} onClick={() => setTool('select')}><Icon n="move" />Выбор</button>
-        <button className="edtool" onClick={addText}><Icon n="type" />Текст</button>
-        <button className={'edtool' + (tool === 'shapes' ? ' on' : '')} onClick={() => setTool('shapes')}><Icon n="shapes" />Фигуры</button>
-        <button className={'edtool' + (tool === 'bg' ? ' on' : '')} onClick={() => setTool('bg')}><Icon n="palette" />Фон</button>
-        <button className="edtool" onClick={() => pickImage((s, w, h) => addImage(s, w, h))}><Icon n="image" />Фото</button>
-        <button className="edtool" onClick={removeBgSelected}><Icon n="scissors" />Убрать фон</button>
-        <button className={'edtool' + (tool === 'draw' ? ' on' : '')} onClick={() => setTool('draw')}><Icon n="brush" />Рисовать</button>
-        <button className={'edtool' + (tool === 'erase' ? ' on' : '')} onClick={() => setTool('erase')}><Icon n="eraser" />Стереть</button>
-        <button className={'edtool' + (gridOn ? ' on' : '')} onClick={() => setGridOn(g => !g)}><Icon n="grid" />Сетка</button>
-        <button className="edtool" onClick={() => setZoom(1)}><Icon n="zoom" />Сброс зума</button>
-      </div>
-    </div>
-  );
-
-  return (<>
-    <style>{CSS}</style>
-    <div className="app" style={T.vars}>
-      <div className="aurora">
-        <div className="blob" style={{ width: 440, height: 440, left: '-10%', top: '-12%', background: T.vars['--accent'] }} />
-        <div className="blob" style={{ width: 400, height: 400, right: '-8%', top: '18%', background: T.vars['--accent2'], animationDelay: '-7s' }} />
-        <div className="blob" style={{ width: 320, height: 320, left: '28%', bottom: '-14%', background: T.vars['--accent3'], animationDelay: '-13s' }} />
-      </div>
-      <div className="grain" />
-      {screen === 'home' ? renderHome() : renderEditor()}
-      {renderModals()}
-      <div className="toasts">{toasts.map(t => <div key={t.id} className={'toast ' + t.type}><Icon n={t.type === 'ok' ? 'check' : t.type === 'err' ? 'x' : 'sparkles'} s={15} />{t.msg}</div>)}</div>
-      {busy && <div className="busy"><div className="busybox"><div className="spinner" />Обработка... {bgProgress}%<div className="busynote">Первый запуск скачивает нейромодель (~40 МБ), дальше работает быстро и офлайн</div></div></div>}
-    </div>
-  </>);
+    {screen==='processing'&&<div className="flex items-center justify-center p-6" style={{minHeight:'calc(100vh - 152px)'}}><div className="max-w-3xl w-full text-center animate-fade"><div className="text-[10px] tracking-[0.3em] mb-4" style={{color:'var(--text-muted)'}}>{t.processing.toUpperCase()}</div><p className="font-body text-xl mb-12" style={{color:'var(--text-muted)'}}>{t.testing}</p><div className="space-y-3 mb-10">{principleLabels.map((l,idx)=><div key={idx} className={`glass py-4 text-sm tracking-wider ${idx<=scanningIndex?'btn-luxury':''}`} style={{opacity:idx<=scanningIndex?1:0.4}}>{l}</div>)}</div><div className="text-xs" style={{color:'var(--text-muted)'}}>{t.scanProgress}: {Math.min((scanningIndex/5)*100,100).toFixed(0)}%</div></div></div>}
+    {screen==='results'&&result&&<div className="p-6"><div className="max-w-3xl mx-auto"><div className="text-[10px] tracking-[0.3em] mb-6" style={{color:'var(--text-muted)'}}>{t.diagnosticComplete.toUpperCase()}</div><div className="flex justify-center mb-8 animate-fade-up"><ResultCard claim={claim} result={result} ref={cardRef} t={t}/></div><div className="grid grid-cols-2 gap-3 mb-12 animate-fade-up"><button onClick={handleShare} disabled={isExporting} className="btn-luxury py-4 text-sm tracking-[0.2em] disabled:opacity-50">{isExporting?'...':t.generateImage}</button><button onClick={()=>{setClaim('');setResult(null);goTo('input');}} className="btn-outline py-4 text-sm tracking-[0.2em]">{t.newDiagnostic}</button></div><div style={{borderTop:'1px solid var(--glass-border)',paddingTop:'32px'}}><div className="text-[10px] tracking-[0.3em] mb-4" style={{color:'var(--text-muted)'}}>{t.archive.toUpperCase()}</div>{history.length===0?<p className="text-sm" style={{color:'var(--text-muted)'}}>{t.noHistory}</p>:<div className="space-y-2">{history.slice(0,8).map((e,i)=><div key={i} className="glass p-4 flex items-center justify-between animate-fade-up" style={{animationDelay:`${i*0.05}s`}}><div className="flex-1 min-w-0"><div className="font-body truncate" style={{color:'var(--text)'}}>{e.claim}</div><div className="text-[10px] mt-1" style={{color:'var(--text-muted)'}}>{new Date(e.date).toLocaleDateString()}</div></div><div className="text-[10px] tracking-wider ml-4 px-3 py-1" style={{color:e.color==='green'?'var(--success)':'var(--danger)',border:`1px solid ${e.color==='green'?'var(--success)':'var(--danger)'}`,borderRadius:'var(--radius)'}}>{e.verdict.split(' ')[0]}</div></div>)}</div>}</div></div></div>}
+    </main>
+  </>;
 }
