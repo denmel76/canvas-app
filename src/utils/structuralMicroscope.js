@@ -1,8 +1,8 @@
 const PK = ['identity','non_contradiction','causality','finality','hierarchy'];
 const LABEL = ['Identity (A = A)','Non-Contradiction (¬(P ∧ ¬P))','Causality','Finality (Telos)','Hierarchy'];
 const ROMAN = ['I','II','III','IV','V'];
-const KEY = (import.meta.env.VITE_OPENROUTER_KEY || '').trim();
-const QWEN_MODEL = 'qwen/qwen-2.5-72b-instruct';
+const KEY = (import.meta.env.VITE_DEEPSEEK_KEY || '').trim();
+const QWEN_MODEL = 'deepseek-chat'; const API_URL = 'https://api.deepseek.com/chat/completions';
 const vToStatus = v => v==='HOLDS'?'PASS':v==='VIOLATES'?'FAIL':'PARTIAL';
 const cap = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : s;
 if (typeof navigator!=='undefined' && 'serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});
@@ -161,10 +161,10 @@ const normalize = (j, claim) => {
 };
 
 export const analyzeClaim = async (claim) => {
-  if (KEY && KEY.startsWith('sk-or-')) {
+  if (KEY && KEY.startsWith('sk-')) {
     try {
       const ctrl = new AbortController(); const to = setTimeout(()=>ctrl.abort(), 40000);
-      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      const res = await fetch(API_URL, {
         method:'POST', signal: ctrl.signal,
         headers:{'Authorization':`Bearer ${KEY}`,'Content-Type':'application/json'},
         body: JSON.stringify({ model: QWEN_MODEL, temperature: 0.35, messages:[
