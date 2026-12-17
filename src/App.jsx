@@ -67,6 +67,7 @@ const SMReport = ({data,t}) => {
   const trStatus = s => (A.statuses && A.statuses[s]) || s;
   return <div className="glass p-5 mb-2 animate-fade-up">
     <div className="flex justify-between items-center mb-3"><div className="text-[10px] tracking-[0.3em]" style={{color:'var(--accent)'}}>{A.header||'AI ANALYSIS'}</div><div className="text-[10px] px-2 py-1" style={{border:'1px solid var(--glass-border)',color:'var(--text-muted)',borderRadius:'var(--radius)'}}>QWEN</div></div>
+    {data._debug&&<div style={{fontFamily:'monospace',fontSize:'11px',color:'var(--text-muted)',marginBottom:'8px'}}>DEBUG: lang={data._debug.lang} | target={data._debug.target} | response_lang={data._debug.responseLang} | fallback={data._debug.fallbackApplied}</div>}
     <div className="p-4 mb-3 text-center" style={{background:/KNOWLEDGE/i.test(data.overall.status)?'var(--success)':'var(--danger)',color:'#fff',borderRadius:'var(--radius)'}}><div className="text-[10px] tracking-[0.2em] mb-1" style={{opacity:.85}}>{A.status||'STATUS'}</div><div className="font-display text-xl">{trStatus(data.overall.status)}</div></div>
     <div className="space-y-2 mb-3">{(data.report||[]).map((r,i)=><div key={r.key} className="glass" style={{borderRadius:'var(--radius)'}}>
       <button onClick={()=>setOpen(open===r.key?null:r.key)} className="w-full p-3 flex items-center justify-between text-left"><div className="flex items-center gap-3"><span className="font-display text-sm" style={{color:'var(--accent)'}}>{['I','II','III','IV','V'][i]}</span><span className="font-display text-sm" style={{color:'var(--text)'}}>{trLabel(r.key)}</span></div><span className="text-[10px] tracking-wider px-2 py-1" style={{color:vc(r.verdict),border:`1px solid ${vc(r.verdict)}`,borderRadius:'var(--radius)'}}>{trVerdict(r.verdict)}</span></button>
@@ -90,7 +91,7 @@ export default function App(){
   const [screen,setScreen]=useState('welcome');
   const [claim,setClaim]=useState(''); const [result,setResult]=useState(null); const [error,setError]=useState(''); const [detectedLang,setDetectedLang]=useState(null);
   const [smResult,setSmResult]=useState(null); const [smLoading,setSmLoading]=useState(false);
-  const handleSMAnalyze=async()=>{ if(!claim)return; setSmLoading(true);setSmResult(null); try{const r=await analyzeClaim(claim);setSmResult(r);}catch(e){console.error(e);}finally{setSmLoading(false);} };
+  const handleSMAnalyze=async()=>{ if(!claim)return; const currentLang=lang; console.log('[i18n] analyzeClaim called with lang =', currentLang); setSmLoading(true);setSmResult(null); try{const r=await analyzeClaim(claim,currentLang);setSmResult(r);}catch(e){console.error(e);}finally{setSmLoading(false);} };
   const [activePrinciple,setActivePrinciple]=useState(null); const [activeCat,setActiveCat]=useState(null); const [activeGiant,setActiveGiant]=useState(null);
   const [scanningIndex,setScanningIndex]=useState(-1);
   const [history,setHistory]=useState([]); const [isExporting,setIsExporting]=useState(false);
@@ -121,7 +122,8 @@ export default function App(){
   const goTo=s=>{setScreen(s);window.scrollTo(0,0);};
   const handleTest=async()=>{ if(!claim.trim()){setError('Enter a claim.');return;} setScreen('processing');setError('');setScanningIndex(0);
     const si=setInterval(()=>setScanningIndex(p=>p>=4?(clearInterval(si),4):p+1),800);
-    try{ const r=await analyzeClaim(claim); setResult(r);setScanningIndex(5);
+    const currentLang=lang; console.log('[i18n] analyzeClaim called with lang =', currentLang);
+    try{ const r=await analyzeClaim(claim,currentLang); setResult(r);setScanningIndex(5);
       const nh=[{claim,verdict:r.overall_verdict,color:r.verdict_color,date:new Date().toISOString()},...history]; setHistory(nh);localStorage.setItem('sm_history',JSON.stringify(nh));
       setTimeout(()=>setScreen('results'),500);
     }catch(err){ clearInterval(si); setError(err.message); setScreen('input'); } };
