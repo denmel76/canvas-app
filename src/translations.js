@@ -8,7 +8,8 @@ export const translations = {
     conclusion:"Conclusion",generateImage:"GENERATE SHAREABLE IMAGE",newDiagnostic:"NEW DIAGNOSTIC",
     archive:"Archive",noHistory:"No previous diagnostics",claimUnderTest:"Claim under test",
     diagnosticComplete:"Diagnostic Complete",processing:"Processing",scanProgress:"Scan progress",
-    gotIt:"GOT IT",close:"CLOSE",selectLanguage:"Select Language",selectDesign:"Select Design",
+    gotIt:"GOT IT",close:"CLOSE",selectLanguage:"Select Language",selectDesign:"Select Design",switchInterface:"Switch interface to",
+    analysis:{run:"AI Analysis (Qwen)",header:"AI ANALYSIS",status:"STATUS",premise:"PREMISE",test:"TEST",confidence:"Confidence",labels:{identity:"Identity (A = A)",non_contradiction:"Non-Contradiction (¬(P ∧ ¬P))",causality:"Causality",finality:"Finality (Telos)",hierarchy:"Hierarchy"},verdicts:{VIOLATES:"VIOLATES",HOLDS:"HOLDS",PARTIAL:"PARTIAL"},statuses:{"BELIEF (Ideology)":"BELIEF (Ideology)",KNOWLEDGE:"KNOWLEDGE",OPINION:"OPINION"}},
     versionLabel:"VERSION",signedInAs:"SIGNED IN AS",aboutText:"The Structural Microscope — a philosophical diagnostic instrument.",
     navLibrary:"Library",navDiagnostics:"Diagnostics",navSearch:"Search",navAccount:"Account",
     categoriesLabel:"PHILOSOPHICAL CATEGORIES",giantsLabel:"GIANTS OF PHILOSOPHY",philosophyLabel:"PHILOSOPHY",
@@ -43,7 +44,8 @@ export const translations = {
     conclusion:"Заключение",generateImage:"СОЗДАТЬ ИЗОБРАЖЕНИЕ",newDiagnostic:"НОВАЯ ДИАГНОСТИКА",
     archive:"Архив",noHistory:"Нет предыдущих диагностик",claimUnderTest:"Проверяемое утверждение",
     diagnosticComplete:"Диагностика завершена",processing:"Обработка",scanProgress:"Прогресс сканирования",
-    gotIt:"ПОНЯТНО",close:"ЗАКРЫТЬ",selectLanguage:"Выбрать язык",selectDesign:"Выбрать дизайн",
+    gotIt:"ПОНЯТНО",close:"ЗАКРЫТЬ",selectLanguage:"Выбрать язык",selectDesign:"Выбрать дизайн",switchInterface:"Переключить интерфейс на",
+    analysis:{run:"ИИ-анализ (Qwen)",header:"ИИ-АНАЛИЗ",status:"СТАТУС",premise:"ПОСЫЛКА",test:"ПРОВЕРКА",confidence:"Уверенность",labels:{identity:"Тождество (A = A)",non_contradiction:"Непротиворечие (¬(P ∧ ¬P))",causality:"Причинность",finality:"Целесообразность (Телос)",hierarchy:"Порядок"},verdicts:{VIOLATES:"НАРУШАЕТ",HOLDS:"ВЫПОЛНЯЕТСЯ",PARTIAL:"ЧАСТИЧНО"},statuses:{"BELIEF (Ideology)":"ВЕРА (Идеология)",KNOWLEDGE:"ЗНАНИЕ",OPINION:"МНЕНИЕ"}},
     versionLabel:"ВЕРСИЯ",signedInAs:"ВОШЛИ КАК",aboutText:"Структурный Микроскоп — философский диагностический инструмент.",
     navLibrary:"Библиотека",navDiagnostics:"Диагностики",navSearch:"Поиск",navAccount:"Аккаунт",
     categoriesLabel:"ФИЛОСОФСКИЕ КАТЕГОРИИ",giantsLabel:"ГИГАНТЫ ФИЛОСОФИИ",philosophyLabel:"ФИЛОСОФИЯ",
@@ -78,7 +80,8 @@ export const translations = {
     conclusion:"Conclusión",generateImage:"GENERAR IMAGEN",newDiagnostic:"NUEVO DIAGNÓSTICO",
     archive:"Archivo",noHistory:"Sin diagnósticos previos",claimUnderTest:"Afirmación bajo prueba",
     diagnosticComplete:"Diagnóstico Completo",processing:"Procesando",scanProgress:"Progreso",
-    gotIt:"ENTENDIDO",close:"CERRAR",selectLanguage:"Seleccionar idioma",selectDesign:"Seleccionar diseño",
+    gotIt:"ENTENDIDO",close:"CERRAR",selectLanguage:"Seleccionar idioma",selectDesign:"Seleccionar diseño",switchInterface:"Cambiar interfaz a",
+    analysis:{run:"Análisis IA (Qwen)",header:"ANÁLISIS DE IA",status:"ESTADO",premise:"PREMISA",test:"PRUEBA",confidence:"Confianza",labels:{identity:"Identidad (A = A)",non_contradiction:"No Contradicción (¬(P ∧ ¬P))",causality:"Causalidad",finality:"Finalidad (Telos)",hierarchy:"Jerarquía"},verdicts:{VIOLATES:"VIOLA",HOLDS:"SE CUMPLE",PARTIAL:"PARCIAL"},statuses:{"BELIEF (Ideology)":"CREENCIA (Ideología)",KNOWLEDGE:"CONOCIMIENTO",OPINION:"OPINIÓN"}},
     versionLabel:"VERSIÓN",signedInAs:"CONECTADO COMO",aboutText:"El Microscopio Estructural — un instrumento de diagnóstico filosófico.",
     navLibrary:"Biblioteca",navDiagnostics:"Diagnósticos",navSearch:"Buscar",navAccount:"Cuenta",
     categoriesLabel:"CATEGORÍAS FILOSÓFICAS",giantsLabel:"GIGANTES DE LA FILOSOFÍA",philosophyLabel:"FILOSOFÍA",
@@ -113,7 +116,8 @@ export const translations = {
     conclusion:"Conclusion",generateImage:"GÉNÉRER IMAGE",newDiagnostic:"NOUVEAU DIAGNOSTIC",
     archive:"Archive",noHistory:"Aucun diagnostic précédent",claimUnderTest:"Affirmation testée",
     diagnosticComplete:"Diagnostic Terminé",processing:"Traitement",scanProgress:"Progression",
-    gotIt:"COMPRIS",close:"FERMER",selectLanguage:"Sélectionner la langue",selectDesign:"Sélectionner le design",
+    gotIt:"COMPRIS",close:"FERMER",selectLanguage:"Sélectionner la langue",selectDesign:"Sélectionner le design",switchInterface:"Basculer l'interface vers",
+    analysis:{run:"Analyse IA (Qwen)",header:"ANALYSE IA",status:"STATUT",premise:"PRÉMISSE",test:"TEST",confidence:"Confiance",labels:{identity:"Identité (A = A)",non_contradiction:"Non-Contradiction (¬(P ∧ ¬P))",causality:"Causalité",finality:"Finalité (Télos)",hierarchy:"Hiérarchie"},verdicts:{VIOLATES:"VIOLE",HOLDS:"TIENT",PARTIAL:"PARTIEL"},statuses:{"BELIEF (Ideology)":"CROYANCE (Idéologie)",KNOWLEDGE:"CONNAISSANCE",OPINION:"OPINION"}},
     versionLabel:"VERSION",signedInAs:"CONNECTÉ COMME",aboutText:"Le Microscope Structural — un instrument de diagnostic philosophique.",
     navLibrary:"Bibliothèque",navDiagnostics:"Diagnostics",navSearch:"Rechercher",navAccount:"Compte",
     categoriesLabel:"CATÉGORIES PHILOSOPHIQUES",giantsLabel:"GÉANTS DE LA PHILOSOPHIE",philosophyLabel:"PHILOSOPHIE",
@@ -148,7 +152,8 @@ export const translations = {
     conclusion:"Schlussfolgerung",generateImage:"BILD ERSTELLEN",newDiagnostic:"NEUE DIAGNOSE",
     archive:"Archiv",noHistory:"Keine Diagnosen",claimUnderTest:"Getestete Behauptung",
     diagnosticComplete:"Diagnose Abgeschlossen",processing:"Verarbeitung",scanProgress:"Fortschritt",
-    gotIt:"VERSTANDEN",close:"SCHLIESSEN",selectLanguage:"Sprache wählen",selectDesign:"Design wählen",
+    gotIt:"VERSTANDEN",close:"SCHLIESSEN",selectLanguage:"Sprache wählen",selectDesign:"Design wählen",switchInterface:"Oberfläche wechseln zu",
+    analysis:{run:"KI-Analyse (Qwen)",header:"KI-ANALYSE",status:"STATUS",premise:"PRÄMISSE",test:"TEST",confidence:"Zuversicht",labels:{identity:"Identität (A = A)",non_contradiction:"Widerspruchsfreiheit (¬(P ∧ ¬P))",causality:"Kausalität",finality:"Finalität (Telos)",hierarchy:"Hierarchie"},verdicts:{VIOLATES:"VERLETZT",HOLDS:"HÄLT",PARTIAL:"TEILWEISE"},statuses:{"BELIEF (Ideology)":"GLAUBE (Ideologie)",KNOWLEDGE:"WISSEN",OPINION:"MEINUNG"}},
     versionLabel:"VERSION",signedInAs:"ANGEMELDET ALS",aboutText:"Das Strukturelle Mikroskop — ein philosophisches Diagnoseinstrument.",
     navLibrary:"Bibliothek",navDiagnostics:"Diagnosen",navSearch:"Suchen",navAccount:"Konto",
     categoriesLabel:"PHILOSOPHISCHE KATEGORIEN",giantsLabel:"GIGANTEN DER PHILOSOPHIE",philosophyLabel:"PHILOSOPHIE",
@@ -180,3 +185,12 @@ export const languages = [
   {code:'en',name:'English'},{code:'ru',name:'Русский'},{code:'es',name:'Español'},
   {code:'fr',name:'Français'},{code:'de',name:'Deutsch'}
 ];
+
+// Язык интерфейса -> код раскладки/локали ввода (BCP-47)
+export const inputLocales = {
+  en:'en-US',
+  ru:'ru-RU',
+  es:'es-ES',
+  de:'de-DE',
+  fr:'fr-FR'
+};
