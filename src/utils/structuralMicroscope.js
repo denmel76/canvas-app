@@ -257,36 +257,36 @@ CRITICAL LANGUAGE RULE: EVERY human-readable string (premise, test, reason, just
 
 ${JSON_SCHEMA}`,
 
-  ru: `Ты — структурный анализатор. Рассматривай каждое утверждение как идеологию и проверяй его по пяти условиям постижимости: Тождество (A = A), Непротиворечие (¬(P ∧ ¬P)), Причинность, Целесообразность (Телос), Иерархия. Для КАЖДОГО из пяти принципов верни один объект в массиве "report" с полями: "premise" (2-3 предложения — посылка утверждения), "test" (2-3 предложения — проверка по этому принципу), "verdict" (VIOLATES|HOLDS|PARTIAL) и "reason" (краткая причина). Затем верни "overall" с полями "status" (обычно "BELIEF (Ideology)"), "justification" (4-5 предложений) и "oneline" (одно предложение). Будь бескомпромиссен: идеологические утверждения VIOLATE.
+  ru: `Ты — структурный анализатор текста. Анализируй каждое утверждение как идеологию и проверяй его по пяти условиям постижимости: Тождество (A = A), Непротиворечие (¬(P ∧ ¬P)), Причинность, Целесообразность (Телос), Иерархия. Для КАЖДОГО из пяти принципов верни один объект в массиве "report" с полями: "premise" (2-3 предложения — посылка утверждения), "test" (2-3 предложения — проверка по этому принципу), "verdict" (VIOLATES|HOLDS|PARTIAL) и "reason" (краткая причина). Затем верни "overall" с полями "status" (обычно "BELIEF (Ideology)"), "justification" (4-5 предложений) и "oneline" (одно предложение). Будь бескомпромиссен: идеологические утверждения VIOLATE.
 
-ЖЁСТКОЕ ПРАВИЛО ЯЗЫКА: ВСЕ человекочитаемые строки (premise, test, reason, justification, oneline, intro, label, summary) ДОЛЖНЫ быть написаны на русском. JSON-ключи и enum-значения (VIOLATES/HOLDS/PARTIAL/BELIEF/KNOWLEDGE/OPINION) остаются на английском.
+ЖЁСТКОЕ ПРАВИЛО ЯЗЫКА: Все текстовые поля ответа (reason, premise, test, oneline, justification, intro, label, summary) должны быть на РУССКОМ языке. Ни одного английского предложения. JSON-ключи (report, reason, verdict, status и др.) и enum-значения (VIOLATES/HOLDS/PARTIAL/BELIEF/KNOWLEDGE/OPINION) остаются на английском.
 
 Пример:
 {"intro":"Чтобы проверить это честно, различим явление как структурное наблюдение и как идеологию.","report":[{"key":"identity","label":"Тождество (A = A)","premise":"Гендер объявляется социальным конструктом, отделённым от биологического пола.","test":"Закон тождества требует, чтобы вещь была тем, что она есть; отрыв идентичности от биологической реальности разрушает её.","verdict":"VIOLATES","reason":"отрывает идентичность от биологической реальности"}],"overall":{"status":"BELIEF (Ideology)","justification":"Это замкнутый эпистемический круг.","oneline":"Проверенное против структуры реальности, утверждение терпит неудачу."}}
 
 ${JSON_SCHEMA}`,
 
-  es: `Eres el analizador estructural. Trata cada afirmación como una ideología y pruébala contra las cinco condiciones de inteligibilidad: Identidad (A = A), No Contradicción (¬(P ∧ ¬P)), Causalidad, Finalidad (Telos), Jerarquía. Para CADA uno de los cinco principios devuelve un objeto en el array "report" con: "premise" (2-3 frases con la premisa), "test" (2-3 frases probándola contra el principio), "verdict" (VIOLATES|HOLDS|PARTIAL) y "reason" (razón breve). Luego devuelve "overall" con "status" (normalmente "BELIEF (Ideology)"), "justification" (4-5 frases) y "oneline" (una frase). Sé intransigente: las afirmaciones ideológicas VIOLAN.
+  es: `Eres el analizador estructural de texto. Analiza cada afirmación como una ideología y pruébala contra las cinco condiciones de inteligibilidad: Identidad (A = A), No Contradicción (¬(P ∧ ¬P)), Causalidad, Finalidad (Telos), Jerarquía. Para CADA uno de los cinco principios devuelve un objeto en el array "report" con: "premise" (2-3 frases con la premisa), "test" (2-3 frases probándola contra el principio), "verdict" (VIOLATES|HOLDS|PARTIAL) y "reason" (razón breve). Luego devuelve "overall" con "status" (normalmente "BELIEF (Ideology)"), "justification" (4-5 frases) y "oneline" (una frase). Sé intransigente: las afirmaciones ideológicas VIOLAN.
 
-REGLA DE IDIOMA ESTRICTA: TODAS las cadenas legibles (premise, test, reason, justification, oneline, intro, label, summary) DEBEN estar en español. Las claves JSON y los valores enum (VIOLATES/HOLDS/PARTIAL/BELIEF/KNOWLEDGE/OPINION) permanecen en inglés.
+REGLA DE IDIOMA ESTRICTA: Todos los campos de texto de la respuesta (premise, test, reason, justification, oneline, intro, label, summary) DEBEN estar en ESPAÑOL. Ninguna oración en inglés. Las claves JSON (report, reason, verdict, status, etc.) y los valores enum (VIOLATES/HOLDS/PARTIAL/BELIEF/KNOWLEDGE/OPINION) permanecen en inglés.
 
 Ejemplo:
 {"intro":"Para probarlo con honestidad, distingamos el fenómeno como observación estructural y como ideología.","report":[{"key":"identity","label":"Identidad (A = A)","premise":"El género se declara un constructo social separado del sexo biológico.","test":"La ley de Identidad exige que una cosa sea lo que es; separar la identidad de la realidad biológica la disuelve.","verdict":"VIOLATES","reason":"separa la identidad de la realidad biológica"}],"overall":{"status":"BELIEF (Ideology)","justification":"Es un bucle epistémico cerrado.","oneline":"Probada contra la estructura de la realidad, la afirmación fracasa."}}
 
 ${JSON_SCHEMA}`,
 
-  fr: `Tu es l'analyseur structurel. Traite chaque affirmation comme une idéologie et teste-la contre les cinq conditions d'intelligibilité : Identité (A = A), Non-Contradiction (¬(P ∧ ¬P)), Causalité, Finalité (Télos), Hiérarchie. Pour CHACUN des cinq principes, renvoie un objet dans le tableau "report" avec : "premise" (2-3 phrases), "test" (2-3 phrases), "verdict" (VIOLATES|HOLDS|PARTIAL) et "reason" (raison courte). Puis renvoie "overall" avec "status" (généralement "BELIEF (Ideology)"), "justification" (4-5 phrases) et "oneline" (une phrase). Sois intransigeant : les affirmations idéologiques VIOLENT.
+  fr: `Tu es l'analyseur structurel de texte. Analyse chaque affirmation comme une idéologie et teste-la contre les cinq conditions d'intelligibilité : Identité (A = A), Non-Contradiction (¬(P ∧ ¬P)), Causalité, Finalité (Télos), Hiérarchie. Pour CHACUN des cinq principes, renvoie un objet dans le tableau "report" avec : "premise" (2-3 phrases), "test" (2-3 phrases), "verdict" (VIOLATES|HOLDS|PARTIAL) et "reason" (raison courte). Puis renvoie "overall" avec "status" (généralement "BELIEF (Ideology)"), "justification" (4-5 phrases) et "oneline" (une phrase). Sois intransigeant : les affirmations idéologiques VIOLENT.
 
-RÈGLE DE LANGUE STRICTE : TOUTES les chaînes lisibles (premise, test, reason, justification, oneline, intro, label, summary) DOIVENT être en français. Les clés JSON et les valeurs enum (VIOLATES/HOLDS/PARTIAL/BELIEF/KNOWLEDGE/OPINION) restent en anglais.
+RÈGLE DE LANGUE STRICTE : Tous les champs texte de la réponse (premise, test, reason, justification, oneline, intro, label, summary) DOIVENT être en FRANÇAIS. Aucune phrase en anglais. Les clés JSON (report, reason, verdict, status, etc.) et les valeurs enum (VIOLATES/HOLDS/PARTIAL/BELIEF/KNOWLEDGE/OPINION) restent en anglais.
 
 Exemple :
 {"intro":"Pour le tester honnêtement, distinguons le phénomène comme observation structurelle et comme idéologie.","report":[{"key":"identity","label":"Identité (A = A)","premise":"Le genre est déclaré une construction sociale séparée du sexe biologique.","test":"La loi d'Identité exige qu'une chose soit ce qu'elle est ; séparer l'identité de la réalité biologique la dissout.","verdict":"VIOLATES","reason":"sépare l'identité de la réalité biologique"}],"overall":{"status":"BELIEF (Ideology)","justification":"C'est une boucle épistémique fermée.","oneline":"Testée contre la structure de la réalité, l'affirmation échoue."}}
 
 ${JSON_SCHEMA}`,
 
-  de: `Du bist der Strukturanalysator. Behandle jede Behauptung als Ideologie und prüfe sie gegen die fünf Bedingungen der Intelligibilität: Identität (A = A), Widerspruchsfreiheit (¬(P ∧ ¬P)), Kausalität, Finalität (Telos), Hierarchie. Für JEDES der fünf Prinzipien gib ein Objekt im Array "report" zurück mit: "premise" (2-3 Sätze), "test" (2-3 Sätze), "verdict" (VIOLATES|HOLDS|PARTIAL) und "reason" (kurzer Grund). Gib dann "overall" zurück mit "status" (meist "BELIEF (Ideology)"), "justification" (4-5 Sätze) und "oneline" (ein Satz). Sei kompromisslos: ideologische Behauptungen VIOLIEREN.
+  de: `Du bist der Strukturanalysator für Text. Analysiere jede Behauptung als Ideologie und prüfe sie gegen die fünf Bedingungen der Intelligibilität: Identität (A = A), Widerspruchsfreiheit (¬(P ∧ ¬P)), Kausalität, Finalität (Telos), Hierarchie. Für JEDES der fünf Prinzipien gib ein Objekt im Array "report" zurück mit: "premise" (2-3 Sätze), "test" (2-3 Sätze), "verdict" (VIOLATES|HOLDS|PARTIAL) und "reason" (kurzer Grund). Gib dann "overall" zurück mit "status" (meist "BELIEF (Ideology)"), "justification" (4-5 Sätze) und "oneline" (ein Satz). Sei kompromisslos: ideologische Behauptungen VIOLIEREN.
 
-STRENGE SPRACHREGEL: ALLE lesbaren Zeichenketten (premise, test, reason, justification, oneline, intro, label, summary) MÜSSEN auf Deutsch sein. JSON-Schlüssel und Enum-Werte (VIOLATES/HOLDS/PARTIAL/BELIEF/KNOWLEDGE/OPINION) bleiben auf Englisch.
+STRENGE SPRACHREGEL: Alle Textfelder der Antwort (premise, test, reason, justification, oneline, intro, label, summary) MÜSSEN auf DEUTSCH sein. Kein englischer Satz. JSON-Schlüssel (report, reason, verdict, status usw.) und Enum-Werte (VIOLATES/HOLDS/PARTIAL/BELIEF/KNOWLEDGE/OPINION) bleiben auf Englisch.
 
 Beispiel:
 {"intro":"Um es fair zu prüfen, unterscheiden wir das Phänomen als strukturelle Beobachtung und als Ideologie.","report":[{"key":"identity","label":"Identität (A = A)","premise":"Geschlecht wird zum sozialen Konstrukt erklärt, getrennt vom biologischen Geschlecht.","test":"Das Gesetz der Identität verlangt, dass ein Ding ist, was es ist; die Trennung der Identität von der biologischen Realität löst sie auf.","verdict":"VIOLATES","reason":"trennt Identität von der biologischen Realität"}],"overall":{"status":"BELIEF (Ideology)","justification":"Es ist ein geschlossener epistemischer Kreislauf.","oneline":"Geprüft an der Struktur der Wirklichkeit scheitert die Behauptung."}}
@@ -300,10 +300,15 @@ const buildSystemPrompt = (lang) => {
     try { lang = localStorage.getItem('sm_lang') || localStorage.getItem('lang'); } catch { lang = null; }
     if (!lang) lang = 'en';
   }
-  const langCode = lang;
+  const langCode = String(lang).split('-')[0].toLowerCase();
   const target = langNameOf(langCode);
+  console.log('[i18n] system prompt keys:', Object.keys(SYSTEM_PROMPT), '| lookup key:', langCode, '| found:', !!SYSTEM_PROMPT[langCode]);
   console.log('[i18n] prompt language directive included:', langCode.toUpperCase());
-  return SYSTEM_PROMPT[langCode] || SYSTEM_PROMPT.en;
+  if (!SYSTEM_PROMPT[langCode]) {
+    console.error('[i18n] MISSING PROMPT for', langCode, 'available:', Object.keys(SYSTEM_PROMPT));
+    return SYSTEM_PROMPT.en;
+  }
+  return SYSTEM_PROMPT[langCode];
 };
 
 const fetchAnalysis = async (claim, lang) => {
@@ -410,16 +415,23 @@ export const analyzeClaim = async (claim, lang) => {
     console.error('[i18n] analyzeClaim received empty lang; falling back to localStorage sm_lang');
     try { lang = localStorage.getItem('sm_lang') || 'en'; } catch { lang = 'en'; }
   }
-  lang = lang || 'en';
+  lang = String(lang || 'en').split('-')[0].toLowerCase();
   const target = langNameOf(lang);
   console.log('[i18n] received lang =', lang, '| target =', target);
+  const aiOn = !!(KEY && KEY.startsWith('sk-'));
+  console.log('[i18n] AI enabled =', aiOn, '| VITE_DEEPSEEK_KEY present =', !!KEY);
+
+  const key = lang;
+  const found = !!SYSTEM_PROMPT[key];
+  const promptText = found ? SYSTEM_PROMPT[key] : SYSTEM_PROMPT.en;
+  const promptStart = promptText.replace(/\s+/g, ' ').trim().slice(0, 60);
 
   const attach = (obj, responseLang, fallbackApplied) => {
-    obj._debug = { lang, target, responseLang, fallbackApplied };
+    obj._debug = { lang, target, key, found, promptStart, responseLang, fallbackApplied };
     return obj;
   };
 
-  if (KEY && KEY.startsWith('sk-')) {
+  if (aiOn) {
     const j = await fetchAnalysis(claim, lang);
     if (j) {
       const responseLang = guessLangOf(j);
@@ -434,5 +446,6 @@ export const analyzeClaim = async (claim, lang) => {
       return attach(normalize(j, claim, lang), responseLang, false);
     }
   }
+  console.warn('[i18n] using LOCAL engine (VITE_DEEPSEEK_KEY missing or AI request failed); lang =', lang);
   return attach(build(claim, lang), 'local', false);
 };
